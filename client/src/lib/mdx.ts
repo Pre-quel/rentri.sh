@@ -99,8 +99,23 @@ function convertMarkdownToHTML(markdown: string): string {
   // Inline code
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
 
-  // Simple images
-  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width: 100%; height: auto;" />');
+  // Images with sizing and floating support
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+?)(?:\s+"([^"]*)")?\)(?:\{([^}]+)\})?(?:#(left|right))?/g, 
+    (match, alt, src, title, size, float) => {
+      let imgTag = `<img src="${src}" alt="${alt}"`;
+      if (title) imgTag += ` title="${title}"`;
+      
+      let style = 'max-width: 100%; height: auto;';
+      if (size) {
+        const [width, height] = size.split(':');
+        if (width) style += ` width: ${width};`;
+        if (height) style += ` height: ${height};`;
+      }
+      if (float) style += ` float: ${float}; margin: 10px;`;
+      
+      imgTag += ` style="${style}" />`;
+      return imgTag;
+    });
 
   // Links
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
