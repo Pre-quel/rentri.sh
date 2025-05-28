@@ -1,4 +1,6 @@
-import { pastes, users, type User, type InsertUser, type Paste, type InsertPaste } from "@shared/schema";
+import { users, pastes, type User, type InsertUser, type Paste, type InsertPaste } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 export interface IStorage {
@@ -11,57 +13,45 @@ export interface IStorage {
   getAllPastes(): Promise<Paste[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private pastes: Map<string, Paste>;
-  private currentUserId: number;
-  private currentPasteId: number;
-
-  constructor() {
-    this.users = new Map();
-    this.pastes = new Map();
-    this.currentUserId = 1;
-    this.currentPasteId = 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async getPaste(slug: string): Promise<Paste | undefined> {
-    return this.pastes.get(slug);
+    const [paste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
+    return paste || undefined;
   }
 
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {
-    const id = this.currentPasteId++;
     const slug = nanoid(8);
-    const paste: Paste = {
-      id,
-      slug,
-      title: insertPaste.title || null,
-      content: insertPaste.content,
-      createdAt: new Date(),
-    };
-    this.pastes.set(slug, paste);
+    const [paste] = await db
+      .insert(pastes)
+      .values({
+        ...insertPaste,
+        slug,
+      })
+      .returning();
     return paste;
   }
 
   async getAllPastes(): Promise<Paste[]> {
-    return Array.from(this.pastes.values());
+    return await db.select().from(pastes).orderBy(pastes.createdAt);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
