@@ -55,84 +55,131 @@ export default function Home() {
     });
   };
 
-  const howContent = `# How to use MDX Paste
+  const howContent = `# Markdown Cheatsheet
 
-MDX Paste allows you to create rich, formatted text content using **MDX** (Markdown + JSX).
+[TOC]
 
-## What is MDX?
+## Basic Text Formatting
 
-MDX is a format that combines the simplicity of Markdown with the power of JSX components. You can write:
+**Bold text** with \`**text**\`
+*Italic text* with \`*text*\`
+~~Strikethrough~~ with \`~~text~~\`
+==Highlighted text== with \`==text==\`
 
-- **Regular Markdown**: headings, lists, links, code blocks
-- **JSX Components**: interactive elements and custom components
-- **JavaScript expressions**: dynamic content with variables
+## Colored Text
 
-## Basic Markdown Syntax
+%red% This is red text %%
+%blue% This is blue text %%
+%#FF5733% This is custom hex color %%
 
-### Headings
-\`\`\`markdown
-# Heading 1
-## Heading 2
-### Heading 3
-\`\`\`
+Use: \`%color% text %%\` or \`%#hexcode% text %%\`
 
-### Text Formatting
-\`\`\`markdown
-**Bold text**
-*Italic text*
-\`Inline code\`
-\`\`\`
+## Underlined Text
 
-### Lists
-\`\`\`markdown
-- Unordered list item
+!~ Simple underlined text ~!
+!~red; Colored underlined text ~!
+!~green;double; Double underlined ~!
+!~blue;default;line-through; Strike + underline ~!
+
+## Text Alignment
+
+-> Centered text <-
+-> Right-aligned text ->
+
+## Spoilers
+
+!>This is a spoiler< - hover to reveal!
+
+## Lists and Checkboxes
+
+- Regular list item
 - Another item
+  - Nested item (4 spaces)
 
-1. Ordered list item
-2. Another item
-\`\`\`
+1. Numbered list
+2. Another numbered item
 
-### Code Blocks
-\`\`\`markdown
+- [ ] Unchecked checkbox
+- [x] Checked checkbox
+
+## Tables
+
+| Header 1 | Header 2 |
+|----------|----------|
+| Cell 1   | Cell 2   |
+| Cell 3   | Cell 4   |
+
+## Code
+
+Inline \`code\` with backticks.
+
 \`\`\`javascript
-const greeting = "Hello, world!";
-console.log(greeting);
-\`\`\`
-\`\`\`
-
-### Links and Images
-\`\`\`markdown
-[Link text](https://example.com)
-![Alt text](image-url)
+// Code block with syntax highlighting
+const example = "Hello world!";
+console.log(example);
 \`\`\`
 
-## Advanced MDX Features
+## Images
 
-### Variables and Expressions
-\`\`\`mdx
-export const name = "John"
-export const year = 2024
+![Alt text](https://via.placeholder.com/300x200)
+![With title](https://via.placeholder.com/150x100 "Hover title")
+![Sized image](https://via.placeholder.com/200x150){100px:75px}
+![Float left](https://via.placeholder.com/100x100#left)
 
-Hello, my name is {name} and the year is {year}.
-\`\`\`
+## Links
 
-### Custom Components
-\`\`\`mdx
-import {Button} from './components/button'
+[Regular link](https://example.com)
+Auto-link: https://example.com
 
-<Button variant="primary">
-  Click me!
-</Button>
-\`\`\`
+## Blockquotes
 
-## Tips for Better Content
+> Single quote
+>> Nested quote
 
-1. **Use headings** to structure your content
-2. **Add code syntax highlighting** by specifying the language
-3. **Break up text** with lists and blockquotes
-4. **Test your content** using the Preview tab
+## Headings with Alignment
 
-> **Pro tip**: Use the Preview tab to see how your content will look before publishing!
+# -> Centered Heading <-
+## -> Right-aligned Heading ->
+
+## Table of Contents
+
+Use \`[TOC]\` for full TOC, \`[TOC2]\` from h2, \`[TOC3]\` from h3, etc.
+
+## Admonitions
+
+!!! info Information Box
+    This is an info admonition with custom content.
+
+!!! warning
+    This is a warning without custom title.
+
+!!! danger Critical Alert
+    This is a danger/error admonition.
+
+!!! note
+    Simple note admonition.
+
+## Horizontal Rules
+
+Use three or more dashes, asterisks, or underscores:
+
+---
+
+## Comments
+
+\`[//]: (This is a comment and won't appear in the output)\`
+
+## Escape Characters
+
+Use backslash to escape: \\*not italic\\* \\~not strikethrough\\~
+
+## Float Clear
+
+After floating images, use \`!;\` to clear floats:
+
+!;
+
+> **Pro tip**: This paste service replicates all rentry.co markdown features!
 `;
 
   return (

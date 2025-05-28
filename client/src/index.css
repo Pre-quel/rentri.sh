@@ -159,3 +159,94 @@
 .mdx-content .table-of-contents a:hover {
   @apply underline;
 }
+
+/* Spoiler Styles */
+.mdx-content .spoiler {
+  @apply bg-foreground text-foreground cursor-pointer transition-colors;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+.mdx-content .spoiler:hover {
+  @apply bg-muted text-foreground;
+}
+
+/* Admonition Styles */
+.mdx-content .admonition {
+  @apply border-l-4 rounded-r-lg p-4 mb-4;
+}
+
+.mdx-content .admonition-info {
+  @apply border-blue-500 bg-blue-50 dark:bg-blue-950;
+}
+
+.mdx-content .admonition-note {
+  @apply border-gray-500 bg-gray-50 dark:bg-gray-950;
+}
+
+.mdx-content .admonition-warning {
+  @apply border-yellow-500 bg-yellow-50 dark:bg-yellow-950;
+}
+
+.mdx-content .admonition-danger {
+  @apply border-red-500 bg-red-50 dark:bg-red-950;
+}
+
+.mdx-content .admonition-greentext {
+  @apply border-green-500 bg-green-50 dark:bg-green-950;
+}
+
+.mdx-content .admonition-title {
+  @apply font-semibold text-lg mb-2;
+}
+
+.mdx-content .admonition-info .admonition-title {
+  @apply text-blue-700 dark:text-blue-300;
+}
+
+.mdx-content .admonition-note .admonition-title {
+  @apply text-gray-700 dark:text-gray-300;
+}
+
+.mdx-content .admonition-warning .admonition-title {
+  @apply text-yellow-700 dark:text-yellow-300;
+}
+
+.mdx-content .admonition-danger .admonition-title {
+  @apply text-red-700 dark:text-red-300;
+}
+
+.mdx-content .admonition-greentext .admonition-title {
+  @apply text-green-700 dark:text-green-300;
+}
+
+/* Table Styles */
+.mdx-content table {
+  @apply w-full border-collapse border border-border mb-4;
+}
+
+.mdx-content th {
+  @apply bg-muted border border-border px-4 py-2 text-left font-semibold;
+}
+
+.mdx-content td {
+  @apply border border-border px-4 py-2;
+}
+
+.mdx-content tr:nth-child(even) {
+  @apply bg-muted/50;
+}
+
+/* Checkbox Styles */
+.mdx-content label {
+  @apply flex items-center space-x-2 mb-2;
+}
+
+.mdx-content input[type="checkbox"] {
+  @apply rounded border-border;
+}
+
+/* Horizontal Rule */
+.mdx-content hr {
+  @apply border-0 border-t border-border my-6;
+}
