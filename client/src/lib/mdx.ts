@@ -27,15 +27,32 @@ export function compileMDX(content: string): CompilationResult | CompilationErro
 
 function convertMarkdownToHTML(markdown: string): string {
   let html = markdown;
+  const headings: Array<{level: number, text: string, id: string}> = [];
 
-  // Convert headings
-  html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-  html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-  html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+  // Convert headings and collect for TOC
+  html = html.replace(/^(#{1,6}) (.*)$/gim, (match, hashes, text) => {
+    const level = hashes.length;
+    const id = text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    headings.push({ level, text, id });
+    return `<h${level} id="${id}">${text}</h${level}>`;
+  });
+
+  // Generate TOC if headings exist
+  if (headings.length > 0) {
+    const tocHtml = generateTOC(headings);
+    // Replace [TOC] placeholder with actual TOC
+    html = html.replace(/\[TOC\]/gi, tocHtml);
+  }
+
+  // Convert images
+  html = html.replace(/!\[([^\]]*)\]\(([^\)]*)\)/gim, '<img src="$2" alt="$1" style="max-width: 100%; height: auto;" />');
+
+  // Convert links
+  html = html.replace(/\[([^\]]*)\]\(([^\)]*)\)/gim, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
   // Convert bold and italic
-  html = html.replace(/\*\*(.*)\*\*/gim, '<strong>$1</strong>');
-  html = html.replace(/\*(.*)\*/gim, '<em>$1</em>');
+  html = html.replace(/\*\*([^\*]*)\*\*/gim, '<strong>$1</strong>');
+  html = html.replace(/\*([^\*]*)\*/gim, '<em>$1</em>');
 
   // Convert inline code
   html = html.replace(/`([^`]*)`/gim, '<code>$1</code>');
@@ -45,21 +62,47 @@ function convertMarkdownToHTML(markdown: string): string {
     return `<pre><code class="language-${lang || 'text'}">${code.trim()}</code></pre>`;
   });
 
-  // Convert blockquotes
-  html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
+  // Convert blockquotes (handle multiple lines)
+  html = html.replace(/^> (.*)$/gim, '<blockquote>$1</blockquote>');
 
   // Convert unordered lists
-  html = html.replace(/^\- (.*$)/gim, '<li>$1</li>');
-  html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+  const lines = html.split('\n');
+  let inList = false;
+  let listHtml = '';
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const isListItem = /^[\-\*\+] (.*)/.test(line);
+    
+    if (isListItem) {
+      if (!inList) {
+        listHtml += '<ul>';
+        inList = true;
+      }
+      listHtml += `<li>${line.replace(/^[\-\*\+] /, '')}</li>`;
+    } else {
+      if (inList) {
+        listHtml += '</ul>';
+        inList = false;
+      }
+      if (line.trim()) {
+        listHtml += line + '\n';
+      }
+    }
+  }
+  
+  if (inList) {
+    listHtml += '</ul>';
+  }
+  
+  html = listHtml;
 
   // Convert ordered lists
-  html = html.replace(/^\d+\. (.*$)/gim, '<li>$1</li>');
-
-  // Convert links
-  html = html.replace(/\[([^\]]*)\]\(([^\)]*)\)/gim, '<a href="$2">$1</a>');
+  html = html.replace(/^\d+\. (.*)$/gim, '<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>)/s, '<ol>$1</ol>');
 
   // Convert line breaks to paragraphs
-  html = html.replace(/\n\n/gim, '</p><p>');
+  html = html.replace(/\n\n+/gim, '</p><p>');
   html = html.replace(/\n/gim, '<br>');
   
   // Wrap in paragraph tags if not already wrapped
@@ -68,4 +111,16 @@ function convertMarkdownToHTML(markdown: string): string {
   }
 
   return html;
+}
+
+function generateTOC(headings: Array<{level: number, text: string, id: string}>): string {
+  let toc = '<div class="table-of-contents"><h3>Table of Contents</h3><ul>';
+  
+  for (const heading of headings) {
+    const indent = '  '.repeat(heading.level - 1);
+    toc += `${indent}<li><a href="#${heading.id}">${heading.text}</a></li>`;
+  }
+  
+  toc += '</ul></div>';
+  return toc;
 }

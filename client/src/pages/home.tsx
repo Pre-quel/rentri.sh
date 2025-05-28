@@ -213,30 +213,18 @@ import {Button} from './components/button'
           {/* Content Area */}
           <div className="lg:grid lg:grid-cols-2 lg:divide-x lg:divide-border min-h-[600px]">
             {/* Editor Panel */}
-            <div className={`${showPreview ? 'hidden lg:block' : 'block'}`}>
-              {activeTab === "text" && (
-                <Editor 
-                  content={content}
-                  onChange={setContent}
-                />
-              )}
-              {activeTab === "preview" && (
-                <div className="lg:hidden">
-                  <MDXPreview content={content} />
-                </div>
-              )}
-              {activeTab === "how" && (
-                <div className="lg:hidden">
-                  <MDXPreview content={howContent} />
-                </div>
-              )}
+            <div className={`${activeTab === "preview" || activeTab === "how" ? 'hidden lg:block' : 'block'}`}>
+              <Editor 
+                content={content}
+                onChange={setContent}
+              />
             </div>
 
-            {/* Preview Panel - Hidden on mobile unless toggled */}
-            <div className={`hidden lg:block`}>
-              {activeTab === "text" && <MDXPreview content={content} />}
+            {/* Preview Panel */}
+            <div className={`${activeTab === "text" ? 'hidden lg:block' : 'block'}`}>
               {activeTab === "preview" && <MDXPreview content={content} />}
               {activeTab === "how" && <MDXPreview content={howContent} />}
+              {activeTab === "text" && <MDXPreview content={content} />}
             </div>
           </div>
         </div>

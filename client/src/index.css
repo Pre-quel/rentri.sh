@@ -134,3 +134,28 @@
 .mdx-content a {
   @apply text-secondary hover:underline;
 }
+
+/* Table of Contents Styles */
+.mdx-content .table-of-contents {
+  @apply bg-muted border border-border rounded-lg p-4 mb-6;
+}
+
+.mdx-content .table-of-contents h3 {
+  @apply text-lg font-semibold text-primary mb-3 mt-0;
+}
+
+.mdx-content .table-of-contents ul {
+  @apply list-none pl-0 mb-0;
+}
+
+.mdx-content .table-of-contents li {
+  @apply mb-1;
+}
+
+.mdx-content .table-of-contents a {
+  @apply text-foreground hover:text-secondary no-underline transition-colors;
+}
+
+.mdx-content .table-of-contents a:hover {
+  @apply underline;
+}
