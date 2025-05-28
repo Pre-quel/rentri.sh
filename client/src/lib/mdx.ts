@@ -29,134 +29,103 @@ function convertMarkdownToHTML(markdown: string): string {
   let html = markdown;
   const headings: Array<{level: number, text: string, id: string}> = [];
 
-  // Convert headings and collect for TOC (with alignment support)
-  html = html.replace(/^(#{1,6})\s*(->\s*)?(.*?)(\s*<-)?$/gim, (match, hashes, rightAlign, text, leftAlign) => {
-    const level = hashes.length;
-    const id = text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
-    headings.push({ level, text, id });
-    let alignClass = '';
-    if (rightAlign && leftAlign) alignClass = ' style="text-align: center;"';
-    else if (rightAlign) alignClass = ' style="text-align: right;"';
-    return `<h${level} id="${id}"${alignClass}>${text}</h${level}>`;
-  });
+  // Split into lines for safer processing
+  const lines = html.split('\n');
+  const processedLines: string[] = [];
 
-  // Generate TOC variants
-  if (headings.length > 0) {
-    html = html.replace(/\[TOC(\d)?\]/gi, (match, level) => {
-      const minLevel = level ? parseInt(level) : 1;
-      return generateTOC(headings, minLevel);
-    });
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+
+    // Process headings
+    const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const text = headingMatch[2];
+      const id = text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+      headings.push({ level, text, id });
+      line = `<h${level} id="${id}">${text}</h${level}>`;
+    }
+
+    // Process comments (remove them)
+    if (line.match(/^\[\/\/\]:\s*\(.*\)$/)) {
+      continue; // Skip this line
+    }
+
+    // Process text alignment
+    if (line.match(/^->\s*(.*?)\s*<-$/)) {
+      line = line.replace(/^->\s*(.*?)\s*<-$/, '<div style="text-align: center;">$1</div>');
+    } else if (line.match(/^->\s*(.*?)\s*->$/)) {
+      line = line.replace(/^->\s*(.*?)\s*->$/, '<div style="text-align: right;">$1</div>');
+    }
+
+    // Process float clear
+    if (line.match(/^!;\s*$/)) {
+      line = '<div style="clear: both;"></div>';
+    }
+
+    processedLines.push(line);
   }
 
-  // Convert comments (remove them)
-  html = html.replace(/^\[\/\/\]:\s*\(.*\)$/gim, '');
+  html = processedLines.join('\n');
 
-  // Convert admonitions
-  html = html.replace(/^!!! (\w+)(?:\s+(.*))?$((?:\n    .*)*)/gim, (match, type, title, content) => {
-    const cleanContent = content.replace(/\n    /g, '\n').trim();
-    const admonitionTitle = title || (type.charAt(0).toUpperCase() + type.slice(1));
-    return `<div class="admonition admonition-${type}">
-      <div class="admonition-title">${admonitionTitle}</div>
-      <div class="admonition-content">${cleanContent}</div>
-    </div>`;
-  });
+  // Generate TOC
+  if (headings.length > 0) {
+    html = html.replace(/\[TOC\]/gi, () => generateTOC(headings));
+  }
 
-  // Convert text alignment
-  html = html.replace(/^->\s*(.*?)\s*<-$/gim, '<div style="text-align: center;">$1</div>');
-  html = html.replace(/^->\s*(.*?)\s*->$/gim, '<div style="text-align: right;">$1</div>');
+  // Simple text formatting (avoiding complex lookahead/lookbehind)
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  html = html.replace(/==([^=]+)==/g, '<mark>$1</mark>');
 
-  // Convert float clear
-  html = html.replace(/^!;\s*$/gim, '<div style="clear: both;"></div>');
-
-  // Convert spoilers
-  html = html.replace(/!>(.*?)</g, '<span class="spoiler">$1</span>');
-
-  // Convert colored text
-  html = html.replace(/%([^%]+)%\s*(.*?)\s*%%/g, (match, color, text) => {
-    const colorValue = color.startsWith('#') ? color : getColorValue(color);
+  // Colored text
+  html = html.replace(/%(\w+)%\s*([^%]+)\s*%%/g, (match, color, text) => {
+    const colorValue = getColorValue(color);
     return `<span style="color: ${colorValue};">${text}</span>`;
   });
 
-  // Convert underlined text with advanced options
-  html = html.replace(/!~([^;]*);?([^;]*);?([^;]*);?([^;]*);?\s*(.*?)\s*~!/g, (match, color, style, decoration, thickness, text) => {
-    let styleAttr = 'text-decoration: underline;';
-    if (color && color !== 'default') styleAttr += ` color: ${getColorValue(color)};`;
-    if (style && style !== 'default') styleAttr += ` text-decoration-style: ${style};`;
-    if (decoration && decoration !== 'default') styleAttr += ` text-decoration-line: ${decoration};`;
-    if (thickness && thickness !== 'default') styleAttr += ` text-decoration-thickness: ${thickness}px;`;
-    return `<span style="${styleAttr}">${text}</span>`;
-  });
+  // Simple spoilers
+  html = html.replace(/!>([^<]+)</g, '<span class="spoiler">$1</span>');
 
-  // Convert simple underlined text
-  html = html.replace(/!~\s*(.*?)\s*~!/g, '<span style="text-decoration: underline;">$1</span>');
+  // Simple underlined text
+  html = html.replace(/!~([^~]+)~!/g, '<span style="text-decoration: underline;">$1</span>');
 
-  // Convert strikethrough
-  html = html.replace(/~~(.*?)~~/g, '<del>$1</del>');
-
-  // Convert mark/highlight
-  html = html.replace(/==(.*?)==/g, '<mark>$1</mark>');
-
-  // Convert tables
-  html = convertTables(html);
-
-  // Convert checkboxes
-  html = html.replace(/^- \[ \] (.*)$/gim, '<label><input type="checkbox" disabled> $1</label>');
-  html = html.replace(/^- \[x\] (.*)$/gim, '<label><input type="checkbox" checked disabled> $1</label>');
-
-  // Convert images with advanced options
-  html = html.replace(/!\[([^\]]*)\]\(([^)]+?)(?:\s+"([^"]*)")?\)(?:\{([^}]+)\})?(?:#(left|right))?/g, 
-    (match, alt, src, title, size, float) => {
-      let imgTag = `<img src="${src}" alt="${alt}"`;
-      if (title) imgTag += ` title="${title}"`;
-      
-      let style = 'max-width: 100%; height: auto;';
-      if (size) {
-        const [width, height] = size.split(':');
-        if (width) style += ` width: ${width};`;
-        if (height) style += ` height: ${height};`;
-      }
-      if (float) style += ` float: ${float}; margin: 10px;`;
-      
-      imgTag += ` style="${style}" />`;
-      return imgTag;
-    });
-
-  // Convert autolinks
-  html = html.replace(/(^|\s)(https?:\/\/[^\s]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
-  html = html.replace(/(^|\s)([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, '$1<a href="http://$2" target="_blank" rel="noopener noreferrer">$2</a>');
-
-  // Convert links
-  html = html.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-  // Convert bold and italic
-  html = html.replace(/\*\*([^*]*)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\*([^*]*)\*/g, '<em>$1</em>');
-
-  // Convert inline code
-  html = html.replace(/`([^`]*)`/g, '<code>$1</code>');
-
-  // Convert code blocks
+  // Code blocks
   html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
     return `<pre><code class="language-${lang || 'text'}">${code.trim()}</code></pre>`;
   });
 
-  // Convert horizontal rules
-  html = html.replace(/^(\*{3,}|-{3,}|_{3,})$/gm, '<hr>');
+  // Inline code
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
 
-  // Convert blockquotes
-  html = html.replace(/^>{1,2}\s(.*)$/gm, '<blockquote>$1</blockquote>');
+  // Simple images
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width: 100%; height: auto;" />');
 
-  // Convert lists (enhanced with nesting support)
-  html = convertLists(html);
+  // Links
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
-  // Escape sequences
-  html = html.replace(/\\(.)/g, '$1');
+  // Blockquotes
+  html = html.replace(/^>\s*(.+)$/gm, '<blockquote>$1</blockquote>');
 
-  // Convert line breaks to paragraphs
+  // Horizontal rules
+  html = html.replace(/^(-{3,}|\*{3,}|_{3,})$/gm, '<hr>');
+
+  // Simple lists
+  html = html.replace(/^[-*+]\s+(.+)$/gm, '<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+
+  html = html.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
+
+  // Checkboxes
+  html = html.replace(/^- \[ \]\s+(.+)$/gm, '<label><input type="checkbox" disabled> $1</label>');
+  html = html.replace(/^- \[x\]\s+(.+)$/gm, '<label><input type="checkbox" checked disabled> $1</label>');
+
+  // Convert line breaks
   html = html.replace(/\n\n+/g, '</p><p>');
   html = html.replace(/\n/g, '<br>');
   
-  // Wrap in paragraph tags if not already wrapped
+  // Wrap in paragraphs
   if (!html.startsWith('<')) {
     html = '<p>' + html + '</p>';
   }
