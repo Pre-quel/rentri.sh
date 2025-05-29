@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import Header from "@/components/header";
 import MDXPreview from "@/components/mdx-preview";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, AlertCircle } from "lucide-react";
+import { Copy, AlertCircle, Edit } from "lucide-react";
 import type { Paste } from "@shared/schema";
 
 export default function PastePage() {
@@ -112,6 +112,17 @@ export default function PastePage() {
                 <Copy className="h-4 w-4" />
                 <span>Share</span>
               </Button>
+              {paste.editCode && (
+                <Button 
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLocation(`/edit/${slug}`)}
+                  className="flex items-center space-x-2"
+                >
+                  <Edit className="h-4 w-4" />
+                  <span>Edit</span>
+                </Button>
+              )}
               <Button 
                 size="sm"
                 onClick={() => setLocation("/")}
