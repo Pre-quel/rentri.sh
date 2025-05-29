@@ -112,7 +112,7 @@ export default function PastePage() {
                 <Copy className="h-4 w-4" />
                 <span>Share</span>
               </Button>
-              {paste.editCode && (
+              {paste.hasEditCode && (
                 <Button 
                   variant="outline"
                   size="sm"

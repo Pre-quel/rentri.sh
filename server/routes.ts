@@ -65,9 +65,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       
-      // Don't expose edit code in the response
+      // Don't expose edit code in the response, but indicate if it exists
       const { editCode, ...pasteWithoutEditCode } = paste;
-      res.json(pasteWithoutEditCode);
+      res.json({
+        ...pasteWithoutEditCode,
+        hasEditCode: !!editCode
+      });
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
     }
@@ -77,8 +80,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/pastes", async (req, res) => {
     try {
       const pastes = await storage.getAllPastes();
-      // Don't expose edit codes
-      const pastesWithoutEditCodes = pastes.map(({ editCode, ...paste }) => paste);
+      // Don't expose edit codes, but indicate if they exist
+      const pastesWithoutEditCodes = pastes.map(({ editCode, ...paste }) => ({
+        ...paste,
+        hasEditCode: !!editCode
+      }));
       res.json(pastesWithoutEditCodes);
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
