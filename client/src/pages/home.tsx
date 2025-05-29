@@ -16,10 +16,12 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">("text");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [customUrl, setCustomUrl] = useState("");
+  const [editCode, setEditCode] = useState("");
   const [showPreview, setShowPreview] = useState(false);
 
   const createPasteMutation = useMutation({
-    mutationFn: async (data: { title?: string; content: string }) => {
+    mutationFn: async (data: { title?: string; content: string; slug?: string; editCode?: string }) => {
       const response = await apiRequest("POST", "/api/pastes", data);
       return response.json() as Promise<Paste>;
     },
@@ -52,6 +54,8 @@ export default function Home() {
     createPasteMutation.mutate({
       title: title.trim() || undefined,
       content: content.trim(),
+      slug: customUrl.trim() || undefined,
+      editCode: editCode.trim() || undefined,
     });
   };
 
@@ -198,11 +202,36 @@ After floating images, use \`!;\` to clear floats:
             onChange={(e) => setTitle(e.target.value)}
             className="text-lg font-medium"
           />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              placeholder="Custom URL (optional, min 4 chars)"
+              value={customUrl}
+              onChange={(e) => setCustomUrl(e.target.value)}
+              className="text-sm"
+            />
+            <Input
+              placeholder="Edit code (optional, min 4 chars)"
+              value={editCode}
+              onChange={(e) => setEditCode(e.target.value)}
+              type="password"
+              className="text-sm"
+            />
+          </div>
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
               <span className="text-sm text-muted-foreground">
                 {content.split('\n').length} lines • {content.length} characters
               </span>
+              {customUrl && (
+                <span className="text-sm text-muted-foreground">
+                  URL: /{customUrl}
+                </span>
+              )}
+              {editCode && (
+                <span className="text-sm text-green-600">
+                  Editable
+                </span>
+              )}
             </div>
             <Button 
               onClick={handleSave}

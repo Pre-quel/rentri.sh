@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertPasteSchema } from "@shared/schema";
+import { insertPasteSchema, updatePasteSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -9,8 +9,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/pastes", async (req, res) => {
     try {
       const validatedData = insertPasteSchema.parse(req.body);
+      
+      // Check if custom slug already exists
+      if (validatedData.slug) {
+        const existingPaste = await storage.getPaste(validatedData.slug);
+        if (existingPaste) {
+          res.status(400).json({ message: "Custom URL already exists. Please choose a different one." });
+          return;
+        }
+      }
+      
       const paste = await storage.createPaste(validatedData);
       res.json(paste);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid request data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Update an existing paste
+  app.put("/api/pastes/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const validatedData = updatePasteSchema.parse(req.body);
+      const { editCode, ...updateData } = validatedData;
+      
+      const updatedPaste = await storage.updatePaste(slug, updateData, editCode);
+      
+      if (!updatedPaste) {
+        res.status(403).json({ message: "Invalid edit code or paste not found" });
+        return;
+      }
+      
+      res.json(updatedPaste);
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid request data", errors: error.errors });
@@ -31,7 +65,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       
-      res.json(paste);
+      // Don't expose edit code in the response
+      const { editCode, ...pasteWithoutEditCode } = paste;
+      res.json(pasteWithoutEditCode);
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
     }
@@ -41,7 +77,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/pastes", async (req, res) => {
     try {
       const pastes = await storage.getAllPastes();
-      res.json(pastes);
+      // Don't expose edit codes
+      const pastesWithoutEditCodes = pastes.map(({ editCode, ...paste }) => paste);
+      res.json(pastesWithoutEditCodes);
     } catch (error) {
       res.status(500).json({ message: "Internal server error" });
     }

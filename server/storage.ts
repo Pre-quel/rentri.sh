@@ -10,6 +10,7 @@ export interface IStorage {
   
   getPaste(slug: string): Promise<Paste | undefined>;
   createPaste(paste: InsertPaste): Promise<Paste>;
+  updatePaste(slug: string, paste: Partial<Paste>, editCode: string): Promise<Paste | null>;
   getAllPastes(): Promise<Paste[]>;
 }
 
@@ -38,7 +39,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {
-    const slug = nanoid(8);
+    const slug = insertPaste.slug || nanoid(8);
     const [paste] = await db
       .insert(pastes)
       .values({
@@ -47,6 +48,26 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return paste;
+  }
+
+  async updatePaste(slug: string, updateData: Partial<Paste>, editCode: string): Promise<Paste | null> {
+    // First verify the edit code
+    const [existingPaste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
+    
+    if (!existingPaste || !existingPaste.editCode || existingPaste.editCode !== editCode) {
+      return null; // Invalid edit code or paste doesn't exist/isn't editable
+    }
+
+    const [updatedPaste] = await db
+      .update(pastes)
+      .set({
+        ...updateData,
+        updatedAt: new Date(),
+      })
+      .where(eq(pastes.slug, slug))
+      .returning();
+    
+    return updatedPaste;
   }
 
   async getAllPastes(): Promise<Paste[]> {

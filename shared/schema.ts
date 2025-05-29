@@ -7,15 +7,30 @@ export const pastes = pgTable("pastes", {
   slug: text("slug").notNull().unique(),
   title: text("title"),
   content: text("content").notNull(),
+  editCode: text("edit_code"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const insertPasteSchema = createInsertSchema(pastes).pick({
   title: true,
   content: true,
+  slug: true,
+  editCode: true,
 }).extend({
   title: z.string().optional(),
   content: z.string().min(1, "Content is required"),
+  slug: z.string().min(4, "Custom URL must be at least 4 characters").optional(),
+  editCode: z.string().min(4, "Edit code must be at least 4 characters").optional(),
+});
+
+export const updatePasteSchema = createInsertSchema(pastes).pick({
+  title: true,
+  content: true,
+}).extend({
+  title: z.string().optional(),
+  content: z.string().min(1, "Content is required"),
+  editCode: z.string().min(4, "Edit code is required"),
 });
 
 export type InsertPaste = z.infer<typeof insertPasteSchema>;
