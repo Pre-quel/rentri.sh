@@ -15,30 +15,30 @@ export default function Header({ onCreateNew }: HeaderProps) {
             <div className="w-8 h-8 bg-gradient-to-br from-secondary to-blue-600 rounded-lg flex items-center justify-center">
               <FileCode className="text-white text-sm" size={16} />
             </div>
-            <span className="text-xl font-semibold text-primary">MDX Paste</span>
+            <span className="text-xl font-bold text-secondary">slug.ss</span>
           </div>
 
           {/* Navigation */}
           <nav className="hidden sm:flex items-center space-x-6">
-            <a 
-              href="https://mdxjs.com/docs/" 
-              target="_blank" 
+            <a
+              href="https://mdxjs.com/docs/"
+              target="_blank"
               rel="noopener noreferrer"
               className="text-foreground hover:text-secondary transition-colors"
             >
               Documentation
             </a>
-            <a 
-              href="https://mdxjs.com/playground/" 
-              target="_blank" 
+            <a
+              href="https://mdxjs.com/playground/"
+              target="_blank"
               rel="noopener noreferrer"
               className="text-foreground hover:text-secondary transition-colors"
             >
               Examples
             </a>
-            <a 
-              href="https://github.com/mdx-js/mdx" 
-              target="_blank" 
+            <a
+              href="https://github.com/mdx-js/mdx"
+              target="_blank"
               rel="noopener noreferrer"
               className="text-foreground hover:text-secondary transition-colors"
             >
@@ -47,7 +47,7 @@ export default function Header({ onCreateNew }: HeaderProps) {
           </nav>
 
           {/* Create Button */}
-          <Button 
+          <Button
             onClick={onCreateNew}
             className="bg-secondary hover:bg-secondary/90 text-white"
           >
