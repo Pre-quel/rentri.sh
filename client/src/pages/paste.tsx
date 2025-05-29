@@ -5,7 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import Header from "@/components/header";
 import MDXPreview from "@/components/mdx-preview";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, AlertCircle, Edit } from "lucide-react";
+import { Copy, AlertCircle, Edit, Download } from "lucide-react";
+import { exportToPDF } from "@/lib/pdf-export";
 import type { Paste } from "@shared/schema";
 
 export default function PastePage() {
@@ -29,6 +30,32 @@ export default function PastePage() {
       toast({
         title: "Failed to copy URL",
         description: "Please copy the URL manually from your browser's address bar.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleExportPDF = async () => {
+    try {
+      const contentElement = document.getElementById('paste-content');
+      if (!contentElement) {
+        throw new Error('Content not found');
+      }
+      
+      const filename = paste?.title 
+        ? paste.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()
+        : `paste-${slug}`;
+        
+      await exportToPDF(contentElement, filename);
+      
+      toast({
+        title: "PDF exported successfully!",
+        description: "Your paste has been downloaded as a PDF file.",
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: "There was an error exporting your paste to PDF. Please try again.",
         variant: "destructive",
       });
     }
@@ -112,7 +139,16 @@ export default function PastePage() {
                 <Copy className="h-4 w-4" />
                 <span>Share</span>
               </Button>
-              {paste.hasEditCode && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleExportPDF}
+                className="flex items-center space-x-2"
+              >
+                <Download className="h-4 w-4" />
+                <span>Export PDF</span>
+              </Button>
+              {paste.editCode && (
                 <Button 
                   variant="outline"
                   size="sm"
@@ -136,7 +172,7 @@ export default function PastePage() {
 
         {/* Paste Content */}
         <Card>
-          <CardContent className="p-0">
+          <CardContent className="p-0" id="paste-content">
             <MDXPreview content={paste.content} />
           </CardContent>
         </Card>
