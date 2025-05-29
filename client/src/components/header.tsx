@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { FileCode, Plus } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface HeaderProps {
   onCreateNew: () => void;
@@ -46,14 +47,17 @@ export default function Header({ onCreateNew }: HeaderProps) {
             </a>
           </nav>
 
-          {/* Create Button */}
-          <Button
-            onClick={onCreateNew}
-            className="bg-secondary hover:bg-secondary/90 text-white"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            New Paste
-          </Button>
+          {/* Theme Toggle and Create Button */}
+          <div className="flex items-center space-x-3">
+            <ThemeToggle />
+            <Button
+              onClick={onCreateNew}
+              className="bg-secondary hover:bg-secondary/90 text-white"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              New Paste
+            </Button>
+          </div>
         </div>
       </div>
     </header>
