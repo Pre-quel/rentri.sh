@@ -152,13 +152,45 @@ function generateTOC(headings: Array<{level: number, text: string, id: string}>,
   const filteredHeadings = headings.filter(h => h.level >= minLevel);
   if (filteredHeadings.length === 0) return '';
   
-  let toc = '<div class="table-of-contents"><h3>Table of Contents</h3><ol>';
+  let toc = '<div class="table-of-contents"><h3>Table of Contents</h3>';
   
-  for (const heading of filteredHeadings) {
-    toc += `<li><a href="#${heading.id}">${heading.text}</a></li>`;
+  // Build nested structure recursively
+  function buildNestedList(headings: Array<{level: number, text: string, id: string}>, startIndex: number, currentLevel: number): [string, number] {
+    let html = '<ol>';
+    let i = startIndex;
+    
+    while (i < headings.length) {
+      const heading = headings[i];
+      
+      if (heading.level < currentLevel) {
+        // Back to previous level
+        break;
+      } else if (heading.level === currentLevel) {
+        // Same level - add list item
+        html += `<li><a href="#${heading.id}">${heading.text}</a>`;
+        
+        // Check if next heading is deeper (nested)
+        if (i + 1 < headings.length && headings[i + 1].level > currentLevel) {
+          const [nestedHtml, newIndex] = buildNestedList(headings, i + 1, currentLevel + 1);
+          html += nestedHtml;
+          i = newIndex;
+        } else {
+          i++;
+        }
+        html += '</li>';
+      } else {
+        // Deeper level - this shouldn't happen in our traversal
+        i++;
+      }
+    }
+    
+    html += '</ol>';
+    return [html, i];
   }
   
-  toc += '</ol></div>';
+  const [nestedToc] = buildNestedList(filteredHeadings, 0, minLevel);
+  toc += nestedToc + '</div>';
+  
   return toc;
 }
 

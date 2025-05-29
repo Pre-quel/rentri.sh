@@ -123,6 +123,51 @@
   @apply mb-4 pl-6;
 }
 
+/* Table of Contents Styles */
+.table-of-contents {
+  @apply bg-muted/50 border border-border rounded-lg p-4 mb-6;
+}
+
+.table-of-contents h3 {
+  @apply text-lg font-semibold text-primary mb-3 mt-0;
+}
+
+.table-of-contents ol {
+  @apply list-decimal list-inside space-y-1 mb-0;
+}
+
+.table-of-contents ol ol {
+  @apply ml-4 mt-1 list-decimal;
+}
+
+.table-of-contents ol ol ol {
+  @apply ml-4 mt-1;
+}
+
+.table-of-contents ol ol ol ol {
+  @apply ml-4 mt-1;
+}
+
+.table-of-contents ol ol ol ol ol {
+  @apply ml-4 mt-1;
+}
+
+.table-of-contents ol ol ol ol ol ol {
+  @apply ml-4 mt-1;
+}
+
+.table-of-contents li {
+  @apply text-sm leading-relaxed;
+}
+
+.table-of-contents a {
+  @apply text-foreground hover:text-secondary transition-colors no-underline;
+}
+
+.table-of-contents a:hover {
+  @apply underline;
+}
+
 .mdx-content li {
   @apply mb-1;
 }
