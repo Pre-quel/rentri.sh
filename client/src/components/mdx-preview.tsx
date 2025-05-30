@@ -47,10 +47,10 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   }
 
   return (
-    <div className="p-6 overflow-auto h-full">
+    <div className="p-4 overflow-auto min-h-[500px] bg-white dark:bg-gray-800">
       <div 
-        className="mdx-content"
-        dangerouslySetInnerHTML={{ __html: compiledContent.html }}
+        className="mdx-content text-gray-900 dark:text-gray-100"
+        dangerouslySetInnerHTML={{ __html: (compiledContent as any).html }}
       />
     </div>
   );
