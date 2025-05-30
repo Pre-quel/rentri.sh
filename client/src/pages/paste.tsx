@@ -163,7 +163,8 @@ export default function PastePage() {
           {activeTab === "text" && (
             <Editor 
               content={paste.content}
-              onChange={() => {}} // Read-only for viewing
+              onChange={() => {}}
+              readOnly={true}
             />
           )}
           
