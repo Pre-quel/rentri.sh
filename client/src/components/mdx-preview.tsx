@@ -19,14 +19,7 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
 
   if (!content.trim()) {
     return (
-      <div className="p-8 text-center text-muted-foreground">
-        <div className="mb-4">
-          <i className="fas fa-file-alt text-4xl"></i>
-        </div>
-        <h3 className="text-lg font-medium mb-2">Start writing to see a preview</h3>
-        <p className="text-sm">
-          Type some MDX content in the editor to see it rendered here.
-        </p>
+      <div className="p-4 min-h-[500px] bg-white dark:bg-gray-800">
       </div>
     );
   }

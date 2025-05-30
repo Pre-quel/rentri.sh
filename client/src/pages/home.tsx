@@ -19,6 +19,7 @@ export default function Home() {
   const [customUrl, setCustomUrl] = useState("");
   const [editCode, setEditCode] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [showMetadata, setShowMetadata] = useState(false);
 
   const createPasteMutation = useMutation({
     mutationFn: async (data: { title?: string; content: string; slug?: string; editCode?: string }) => {
@@ -187,121 +188,165 @@ After floating images, use \`!;\` to clear floats:
 `;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header onCreateNew={() => {
-        setTitle("");
-        setContent("");
-        setActiveTab("text");
-      }} />
-      
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="mb-6 space-y-4">
-          <Input
-            placeholder="Enter a title for your paste (optional)"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="text-lg font-medium"
-          />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
-              placeholder="Custom URL (optional, min 4 chars)"
-              value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              className="text-sm"
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+      <main className="container mx-auto px-4 py-8 max-w-4xl">
+        {/* Tab Navigation */}
+        <div className="mb-4">
+          <nav className="flex space-x-6" role="tablist">
+            <button 
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "text" 
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("text")}
+              role="tab"
+            >
+              Text
+            </button>
+            <button 
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "preview" 
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("preview")}
+              role="tab"
+            >
+              Preview
+            </button>
+            <button 
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "how" 
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("how")}
+              role="tab"
+            >
+              How
+            </button>
+          </nav>
+        </div>
+
+        {/* Content Area */}
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]">
+          {/* Text Tab - Editor */}
+          {activeTab === "text" && (
+            <Editor 
+              content={content}
+              onChange={setContent}
             />
+          )}
+          
+          {/* Preview Tab */}
+          {activeTab === "preview" && (
+            <MDXPreview content={content} />
+          )}
+          
+          {/* How Tab */}
+          {activeTab === "how" && (
+            <MDXPreview content={howContent} />
+          )}
+        </div>
+
+        {/* Metadata Toggle */}
+        <div className="mt-4">
+          <button 
+            className="text-blue-500 hover:text-blue-600 text-sm"
+            onClick={() => setShowMetadata(!showMetadata)}
+          >
+            + Metadata
+          </button>
+        </div>
+
+        {/* Metadata Section */}
+        {showMetadata && (
+          <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="title" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+                  Title (optional)
+                </label>
+                <Input
+                  id="title"
+                  placeholder="Enter title..."
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                />
+              </div>
+              <div>
+                <label htmlFor="custom-url" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+                  Custom URL (optional)
+                </label>
+                <Input
+                  id="custom-url"
+                  placeholder="custom-url"
+                  value={customUrl}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-code" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+                  Edit Code (optional)
+                </label>
+                <Input
+                  id="edit-code"
+                  placeholder="secret-edit-code"
+                  value={editCode}
+                  onChange={(e) => setEditCode(e.target.value)}
+                  type="password"
+                  className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Actions */}
+        <div className="mt-6 flex justify-between items-center">
+          <Button 
+            onClick={handleSave}
+            disabled={createPasteMutation.isPending || !content.trim()}
+            variant="outline"
+            className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
+          >
+            {createPasteMutation.isPending ? "Creating..." : "Go"}
+          </Button>
+          
+          <div className="flex space-x-4">
             <Input
-              placeholder="Edit code (optional, min 4 chars)"
+              placeholder="Custom edit code"
               value={editCode}
               onChange={(e) => setEditCode(e.target.value)}
-              type="password"
-              className="text-sm"
+              className="w-40 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-sm"
             />
-          </div>
-          <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-muted-foreground">
-                {content.split('\n').length} lines • {content.length} characters
-              </span>
-              {customUrl && (
-                <span className="text-sm text-muted-foreground">
-                  URL: /{customUrl}
-                </span>
-              )}
-              {editCode && (
-                <span className="text-sm text-green-600">
-                  Editable
-                </span>
-              )}
-            </div>
-            <Button 
-              onClick={handleSave}
-              disabled={createPasteMutation.isPending || !content.trim()}
-              className="bg-secondary hover:bg-secondary/90"
-            >
-              {createPasteMutation.isPending ? "Saving..." : "Save Paste"}
-            </Button>
+            <Input
+              placeholder="Custom url"
+              value={customUrl}
+              onChange={(e) => setCustomUrl(e.target.value)}
+              className="w-40 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-sm"
+            />
           </div>
         </div>
 
-        <div className="bg-card rounded-lg border border-border overflow-hidden">
-          {/* Tab Navigation */}
-          <div className="border-b border-border">
-            <nav className="flex" role="tablist">
-              <button 
-                className={`px-6 py-3 text-sm font-medium ${
-                  activeTab === "text" ? "tab-active" : "tab-inactive"
-                }`}
-                onClick={() => setActiveTab("text")}
-                role="tab"
-              >
-                Text
-              </button>
-              <button 
-                className={`px-6 py-3 text-sm font-medium ${
-                  activeTab === "preview" ? "tab-active" : "tab-inactive"
-                }`}
-                onClick={() => setActiveTab("preview")}
-                role="tab"
-              >
-                Preview
-              </button>
-              <button 
-                className={`px-6 py-3 text-sm font-medium ${
-                  activeTab === "how" ? "tab-active" : "tab-inactive"
-                }`}
-                onClick={() => setActiveTab("how")}
-                role="tab"
-              >
-                How
-              </button>
-              
-              {/* Mobile toggle for preview */}
-              <button 
-                className="ml-auto px-4 py-3 lg:hidden text-muted-foreground hover:text-foreground"
-                onClick={() => setShowPreview(!showPreview)}
-              >
-                <i className="fas fa-eye"></i>
-                <span className="sr-only">Toggle Preview</span>
-              </button>
-            </nav>
+        {/* Footer Links */}
+        <div className="mt-8 text-center">
+          <div className="flex justify-center space-x-4 text-sm text-blue-500">
+            <a href="#" className="hover:text-blue-600">new</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">what</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">how</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">langs</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">contacts</a>
           </div>
-
-          {/* Content Area */}
-          <div className="lg:grid lg:grid-cols-2 lg:divide-x lg:divide-border min-h-[600px]">
-            {/* Editor Panel */}
-            <div className={`${activeTab === "preview" || activeTab === "how" ? 'hidden lg:block' : 'block'}`}>
-              <Editor 
-                content={content}
-                onChange={setContent}
-              />
-            </div>
-
-            {/* Preview Panel */}
-            <div className={`${activeTab === "text" ? 'hidden lg:block' : 'block'}`}>
-              {activeTab === "preview" && <MDXPreview content={content} />}
-              {activeTab === "how" && <MDXPreview content={howContent} />}
-              {activeTab === "text" && <MDXPreview content={content} />}
-            </div>
+          <div className="mt-2 text-xs text-gray-500">
+            Rentry.co - Markdown Paste Service
           </div>
         </div>
       </main>

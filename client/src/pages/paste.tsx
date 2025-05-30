@@ -110,72 +110,77 @@ export default function PastePage() {
   });
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header onCreateNew={() => setLocation("/")} />
-      
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Paste Header */}
-        <div className="mb-6">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              {paste.title && (
-                <h1 className="text-3xl font-bold text-primary mb-2">{paste.title}</h1>
-              )}
-              <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                <span>Created {formattedDate}</span>
-                <span>•</span>
-                <span>{paste.content.split('\n').length} lines</span>
-                <span>•</span>
-                <span>{paste.content.length} characters</span>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+      <main className="container mx-auto px-4 py-8 max-w-4xl">
+        {/* Tab Navigation - Static Preview */}
+        <div className="mb-4">
+          <nav className="flex space-x-6" role="tablist">
+            <button className="py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">
+              Text
+            </button>
+            <button className="py-2 text-sm font-medium border-b-2 border-gray-500 text-gray-900 dark:text-gray-100">
+              Preview
+            </button>
+            <button className="py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">
+              How
+            </button>
+          </nav>
+        </div>
+
+        {/* Content Area */}
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]" id="paste-content">
+          <MDXPreview content={paste.content} />
+        </div>
+
+        {/* Bottom Actions */}
+        <div className="mt-6 flex justify-between items-center">
+          <Button 
+            onClick={() => setLocation("/")}
+            variant="outline"
+            className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
+          >
+            Go
+          </Button>
+          
+          <div className="flex space-x-4 items-center">
+            <Button 
+              variant="outline"
+              size="sm"
+              onClick={copyToClipboard}
+              className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
+            >
+              Share
+            </Button>
+            {paste.editCode && (
               <Button 
-                variant="outline" 
+                variant="outline"
                 size="sm"
-                onClick={copyToClipboard}
-                className="flex items-center space-x-2"
+                onClick={() => setLocation(`/edit/${slug}`)}
+                className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
               >
-                <Copy className="h-4 w-4" />
-                <span>Share</span>
+                Edit
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={handleExportPDF}
-                className="flex items-center space-x-2"
-              >
-                <Download className="h-4 w-4" />
-                <span>Export PDF</span>
-              </Button>
-              {paste.editCode && (
-                <Button 
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setLocation(`/edit/${slug}`)}
-                  className="flex items-center space-x-2"
-                >
-                  <Edit className="h-4 w-4" />
-                  <span>Edit</span>
-                </Button>
-              )}
-              <Button 
-                size="sm"
-                onClick={() => setLocation("/")}
-                className="bg-secondary hover:bg-secondary/90"
-              >
-                Create New
-              </Button>
-            </div>
+            )}
           </div>
         </div>
 
-        {/* Paste Content */}
-        <Card>
-          <CardContent className="p-0" id="paste-content">
-            <MDXPreview content={paste.content} />
-          </CardContent>
-        </Card>
+        {/* Footer Links */}
+        <div className="mt-8 text-center">
+          <div className="flex justify-center space-x-4 text-sm text-blue-500">
+            <a href="#" className="hover:text-blue-600">new</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">what</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">how</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">langs</a>
+            <span className="text-gray-400">•</span>
+            <a href="#" className="hover:text-blue-600">contacts</a>
+          </div>
+          <div className="mt-2 text-xs text-gray-500">
+            Rentry.co - Markdown Paste Service
+          </div>
+        </div>
       </main>
     </div>
   );
