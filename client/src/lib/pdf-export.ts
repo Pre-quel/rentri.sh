@@ -3,12 +3,14 @@ import jsPDF from 'jspdf';
 
 export async function exportToPDF(element: HTMLElement, filename: string = 'paste-export'): Promise<void> {
   try {
-    // Create canvas from the element
+    // Create canvas from the element with reduced scale to avoid size limits
     const canvas = await html2canvas(element, {
-      scale: 2, // Higher quality
+      scale: 1, // Reduced scale to prevent canvas size issues
       useCORS: true,
       backgroundColor: '#ffffff',
       logging: false,
+      height: Math.min(element.scrollHeight, 14400), // Limit max height
+      windowHeight: Math.min(element.scrollHeight, 14400),
     });
 
     const imgData = canvas.toDataURL('image/png');
