@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Header from "@/components/header";
 import MDXPreview from "@/components/mdx-preview";
+import Editor from "@/components/editor";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, AlertCircle, Edit, Download } from "lucide-react";
 import { exportToPDF } from "@/lib/pdf-export";
@@ -13,6 +16,7 @@ export default function PastePage() {
   const { slug } = useParams<{ slug: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">("preview");
 
   const { data: paste, isLoading, error } = useQuery<Paste>({
     queryKey: [`/api/pastes/${slug}`],
@@ -112,16 +116,43 @@ export default function PastePage() {
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
       <main className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Tab Navigation - Static Preview */}
+        {/* Header with Theme Toggle */}
+        <div className="flex justify-between items-center mb-4">
+          <div></div>
+          <ThemeToggle />
+        </div>
+
+        {/* Tab Navigation */}
         <div className="mb-4">
           <nav className="flex space-x-6" role="tablist">
-            <button className="py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">
+            <button 
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "text" 
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("text")}
+            >
               Text
             </button>
-            <button className="py-2 text-sm font-medium border-b-2 border-gray-500 text-gray-900 dark:text-gray-100">
+            <button 
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "preview" 
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("preview")}
+            >
               Preview
             </button>
-            <button className="py-2 text-sm font-medium border-b-2 border-transparent text-gray-500">
+            <button 
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "how" 
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("how")}
+            >
               How
             </button>
           </nav>
@@ -129,7 +160,31 @@ export default function PastePage() {
 
         {/* Content Area */}
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]" id="paste-content">
-          <MDXPreview content={paste.content} />
+          {activeTab === "text" && (
+            <Editor 
+              content={paste.content}
+              onChange={() => {}} // Read-only for viewing
+            />
+          )}
+          
+          {activeTab === "preview" && (
+            <MDXPreview content={paste.content} />
+          )}
+          
+          {activeTab === "how" && (
+            <div className="p-4 prose prose-neutral max-w-none dark:prose-invert">
+              <h3>Markdown Support</h3>
+              <p>This service supports Markdown formatting. You can use:</p>
+              <ul>
+                <li><strong>Bold text</strong> with **text** or __text__</li>
+                <li><em>Italic text</em> with *text* or _text_</li>
+                <li>Headers with # ## ### etc.</li>
+                <li>Lists with - or 1.</li>
+                <li>Links with [text](url)</li>
+                <li>Code blocks with ``` or inline code with `code`</li>
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Bottom Actions */}
@@ -150,6 +205,14 @@ export default function PastePage() {
               className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
             >
               Share
+            </Button>
+            <Button 
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
+            >
+              Export PDF
             </Button>
             {paste.editCode && (
               <Button 

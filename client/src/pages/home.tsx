@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import Header from "@/components/header";
 import Editor from "@/components/editor";
 import MDXPreview from "@/components/mdx-preview";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
@@ -190,6 +191,12 @@ After floating images, use \`!;\` to clear floats:
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
       <main className="container mx-auto px-4 py-8 max-w-4xl">
+        {/* Header with Theme Toggle */}
+        <div className="flex justify-between items-center mb-4">
+          <div></div>
+          <ThemeToggle />
+        </div>
+
         {/* Tab Navigation */}
         <div className="mb-4">
           <nav className="flex space-x-6" role="tablist">
