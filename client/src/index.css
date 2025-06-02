@@ -270,6 +270,11 @@
   @apply w-full border-collapse border border-border mb-4;
 }
 
+.mdx-content table,
+.mdx-content .markdown-table {
+  @apply w-full border-collapse border border-border mb-4 bg-background;
+}
+
 .mdx-content th {
   @apply bg-muted border border-border px-4 py-2 text-left font-semibold;
 }
@@ -278,7 +283,11 @@
   @apply border border-border px-4 py-2;
 }
 
-.mdx-content tr:nth-child(even) {
+.mdx-content tbody tr:nth-child(even) {
+  @apply bg-muted/30;
+}
+
+.mdx-content tbody tr:hover {
   @apply bg-muted/50;
 }
 

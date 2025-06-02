@@ -128,13 +128,16 @@ function convertMarkdownToHTML(markdown: string): string {
 
   // Simple lists
   html = html.replace(/^[-*+]\s+(.+)$/gm, '<li>$1</li>');
-  html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+  html = html.replace(/(<li>.*<\/li>)/gm, '<ul>$1</ul>');
 
   html = html.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
 
   // Checkboxes
   html = html.replace(/^- \[ \]\s+(.+)$/gm, '<label><input type="checkbox" disabled> $1</label>');
   html = html.replace(/^- \[x\]\s+(.+)$/gm, '<label><input type="checkbox" checked disabled> $1</label>');
+
+  // Convert tables (before line break processing)
+  html = convertTables(html);
 
   // Convert line breaks
   html = html.replace(/\n\n+/g, '</p><p>');
@@ -213,7 +216,8 @@ function convertTables(html: string): string {
   let result: string[] = [];
   
   for (const line of lines) {
-    const isTableRow = line.includes('|') && line.trim().length > 0;
+    const trimmedLine = line.trim();
+    const isTableRow = trimmedLine.includes('|') && trimmedLine.length > 0 && !trimmedLine.startsWith('<');
     
     if (isTableRow) {
       if (!inTable) {
@@ -223,40 +227,79 @@ function convertTables(html: string): string {
       tableLines.push(line);
     } else {
       if (inTable) {
-        result.push(processTable(tableLines));
+        const tableHtml = processTable(tableLines);
+        if (tableHtml) {
+          result.push(tableHtml);
+        }
         inTable = false;
         tableLines = [];
       }
-      result.push(line);
+      if (trimmedLine.length > 0 || !inTable) {
+        result.push(line);
+      }
     }
   }
   
-  if (inTable) {
-    result.push(processTable(tableLines));
+  if (inTable && tableLines.length > 0) {
+    const tableHtml = processTable(tableLines);
+    if (tableHtml) {
+      result.push(tableHtml);
+    }
   }
   
   return result.join('\n');
 }
 
 function processTable(lines: string[]): string {
-  if (lines.length < 2) return lines.join('\n');
+  if (lines.length < 2) return '';
   
-  const headers = lines[0].split('|').map(h => h.trim()).filter(h => h);
-  const separator = lines[1];
-  const rows = lines.slice(2).map(line => 
-    line.split('|').map(cell => cell.trim()).filter(cell => cell)
-  );
+  // Parse headers
+  const headerLine = lines[0].trim();
+  if (!headerLine.startsWith('|') || !headerLine.endsWith('|')) {
+    return '';
+  }
   
-  let table = '<table><thead><tr>';
-  headers.forEach(header => {
-    table += `<th>${header}</th>`;
+  const headers = headerLine.split('|').slice(1, -1).map(h => h.trim());
+  
+  // Check for separator line
+  const separatorLine = lines[1].trim();
+  if (!separatorLine.includes('-')) {
+    return '';
+  }
+  
+  // Parse alignment from separator
+  const alignments = separatorLine.split('|').slice(1, -1).map(sep => {
+    const trimmed = sep.trim();
+    if (trimmed.startsWith(':') && trimmed.endsWith(':')) return 'center';
+    if (trimmed.endsWith(':')) return 'right';
+    return 'left';
+  });
+  
+  // Parse data rows
+  const dataLines = lines.slice(2).filter(line => line.trim().length > 0);
+  const rows = dataLines.map(line => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('|') || !trimmed.endsWith('|')) {
+      return line.split('|').map(cell => cell.trim());
+    }
+    return trimmed.split('|').slice(1, -1).map(cell => cell.trim());
+  });
+  
+  // Build HTML table
+  let table = '<table class="markdown-table"><thead><tr>';
+  headers.forEach((header, index) => {
+    const align = alignments[index] || 'left';
+    const style = align !== 'left' ? ` style="text-align: ${align}"` : '';
+    table += `<th${style}>${header}</th>`;
   });
   table += '</tr></thead><tbody>';
   
   rows.forEach(row => {
     table += '<tr>';
-    row.forEach(cell => {
-      table += `<td>${cell}</td>`;
+    row.forEach((cell, index) => {
+      const align = alignments[index] || 'left';
+      const style = align !== 'left' ? ` style="text-align: ${align}"` : '';
+      table += `<td${style}>${cell || ''}</td>`;
     });
     table += '</tr>';
   });
