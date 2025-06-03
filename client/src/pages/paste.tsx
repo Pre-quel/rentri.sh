@@ -18,7 +18,7 @@ export default function PastePage() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">("preview");
 
-  const { data: paste, isLoading, error } = useQuery<Paste>({
+  const { data: paste, isLoading, error } = useQuery<Paste & { hasEditCode?: boolean }>({
     queryKey: [`/api/pastes/${slug}`],
     enabled: !!slug,
   });
@@ -215,7 +215,7 @@ export default function PastePage() {
             >
               Export PDF
             </Button>
-            {paste.editCode && (
+            {paste.hasEditCode && (
               <Button 
                 variant="outline"
                 size="sm"
