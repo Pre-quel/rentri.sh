@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, AlertCircle, Edit, Download } from "lucide-react";
 import { exportToPDF } from "@/lib/pdf-export";
+import { detectSingleIframe } from "@/lib/mdx";
 import type { Paste } from "@shared/schema";
 
 export default function PastePage() {
@@ -22,6 +23,10 @@ export default function PastePage() {
     queryKey: [`/api/pastes/${slug}`],
     enabled: !!slug,
   });
+
+  const isIframeContent = useMemo(() => {
+    return paste ? detectSingleIframe(paste.content) !== null : false;
+  }, [paste?.content]);
 
   const copyToClipboard = async () => {
     try {
@@ -158,14 +163,16 @@ export default function PastePage() {
           </nav>
         </div>
 
-        {/* Content Area */}
-        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]" id="paste-content">
+        {/* Content Area - Full width for iframes */}
+        <div className={`${isIframeContent ? 'w-full' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'} min-h-[500px]`} id="paste-content">
           {activeTab === "text" && (
-            <Editor 
-              content={paste.content}
-              onChange={() => {}}
-              readOnly={true}
-            />
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+              <Editor 
+                content={paste.content}
+                onChange={() => {}}
+                readOnly={true}
+              />
+            </div>
           )}
           
           {activeTab === "preview" && (
@@ -173,7 +180,7 @@ export default function PastePage() {
           )}
           
           {activeTab === "how" && (
-            <div className="p-4 prose prose-neutral max-w-none dark:prose-invert">
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 prose prose-neutral max-w-none dark:prose-invert">
               <h3>Markdown Support</h3>
               <p>This service supports Markdown formatting. You can use:</p>
               <ul>
@@ -184,6 +191,8 @@ export default function PastePage() {
                 <li>Links with [text](url)</li>
                 <li>Code blocks with ``` or inline code with `code`</li>
               </ul>
+              <h3>Iframe Support</h3>
+              <p>If your paste contains only a single iframe tag, it will be rendered directly instead of as markdown for better display.</p>
             </div>
           )}
         </div>

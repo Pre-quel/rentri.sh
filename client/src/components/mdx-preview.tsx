@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { compileMDX } from "@/lib/mdx";
+import { compileMDX, detectSingleIframe } from "@/lib/mdx";
 
 interface MDXPreviewProps {
   content: string;
@@ -15,6 +15,10 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
         error: error instanceof Error ? error.message : 'Failed to compile MDX'
       };
     }
+  }, [content]);
+
+  const isIframe = useMemo(() => {
+    return detectSingleIframe(content) !== null;
   }, [content]);
 
   if (!content.trim()) {
@@ -46,6 +50,19 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
     );
   }
 
+  // Special handling for iframe content - render full-width without padding
+  if (isIframe) {
+    return (
+      <div className="min-h-[500px] bg-white dark:bg-gray-800 w-full">
+        <div 
+          className="w-full h-full"
+          dangerouslySetInnerHTML={{ __html: (compiledContent as any).html }}
+        />
+      </div>
+    );
+  }
+
+  // Regular markdown content with padding
   return (
     <div className="p-4 overflow-auto min-h-[500px] bg-white dark:bg-gray-800">
       <div 

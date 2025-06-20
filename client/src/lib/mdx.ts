@@ -11,10 +11,39 @@ interface CompilationError {
   error: string;
 }
 
+export function detectSingleIframe(content: string): string | null {
+  // Remove whitespace and normalize content
+  const normalizedContent = content.trim();
+  
+  // Enhanced regex to handle self-closing and multi-line iframes
+  const iframeRegex = /<iframe[^>]*(?:\s*\/\s*>|>[\s\S]*?<\/iframe>)/gi;
+  const matches = normalizedContent.match(iframeRegex);
+  
+  if (matches && matches.length === 1) {
+    // Check if the iframe is the only substantial content (ignoring whitespace and code blocks)
+    let contentWithoutIframe = normalizedContent.replace(iframeRegex, '').trim();
+    
+    // Remove common markdown code block markers that might wrap the iframe
+    contentWithoutIframe = contentWithoutIframe.replace(/^```[\s\S]*?```$/gm, '').trim();
+    contentWithoutIframe = contentWithoutIframe.replace(/^`[\s\S]*?`$/gm, '').trim();
+    
+    if (contentWithoutIframe === '' || contentWithoutIframe.match(/^\s*$/)) {
+      return matches[0];
+    }
+  }
+  
+  return null;
+}
+
 export function compileMDX(content: string): CompilationResult | CompilationError {
   try {
-    // For now, we'll use a simple markdown-to-HTML conversion
-    // In a production app, you'd want to use @mdx-js/mdx properly
+    // Check for single iframe first
+    const iframe = detectSingleIframe(content);
+    if (iframe) {
+      return { success: true, html: iframe };
+    }
+    
+    // Otherwise, use markdown conversion
     const html = convertMarkdownToHTML(content);
     return { success: true, html };
   } catch (error) {
