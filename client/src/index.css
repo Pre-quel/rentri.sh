@@ -24,29 +24,45 @@
   --ring: 210 78% 57%;
   --radius: 0.5rem;
   --code-bg: 210 11% 96%; /* #F5F5F5 */
+  --sidebar-background: 0 0% 98%;
+  --sidebar-foreground: 210 11% 20%;
+  --sidebar-primary: 210 11% 18%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 210 11% 96%;
+  --sidebar-accent-foreground: 210 11% 20%;
+  --sidebar-border: 220 13% 91%;
+  --sidebar-ring: 210 78% 57%;
 }
 
 .dark {
-  --background: 210 11% 4%;
-  --foreground: 0 0% 98%;
-  --muted: 210 11% 15%;
-  --muted-foreground: 0 0% 85%;
-  --popover: 210 11% 4%;
-  --popover-foreground: 0 0% 98%;
-  --card: 210 11% 4%;
-  --card-foreground: 0 0% 98%;
-  --border: 210 11% 20%;
+  --background: 210 11% 8%; /* #1A1D21 */
+  --foreground: 0 0% 95%; /* #F2F2F2 */
+  --muted: 210 11% 15%; /* #24282D */
+  --muted-foreground: 0 0% 70%; /* #B3B3B3 */
+  --popover: 210 11% 8%;
+  --popover-foreground: 0 0% 95%;
+  --card: 210 11% 10%; /* #1C2026 */
+  --card-foreground: 0 0% 95%;
+  --border: 210 11% 20%; /* #2F3439 */
   --input: 210 11% 15%;
-  --primary: 0 0% 98%;
-  --primary-foreground: 210 11% 4%;
+  --primary: 0 0% 95%;
+  --primary-foreground: 210 11% 8%;
   --secondary: 210 78% 57%;
   --secondary-foreground: 0 0% 100%;
   --accent: 210 11% 15%;
-  --accent-foreground: 0 0% 98%;
+  --accent-foreground: 0 0% 95%;
   --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 98%;
+  --destructive-foreground: 0 0% 95%;
   --ring: 210 78% 57%;
-  --code-bg: 210 11% 8%;
+  --code-bg: 210 11% 12%; /* #1F2328 */
+  --sidebar-background: 210 11% 6%;
+  --sidebar-foreground: 0 0% 95%;
+  --sidebar-primary: 0 0% 95%;
+  --sidebar-primary-foreground: 210 11% 6%;
+  --sidebar-accent: 210 11% 12%;
+  --sidebar-accent-foreground: 0 0% 95%;
+  --sidebar-border: 210 11% 20%;
+  --sidebar-ring: 210 78% 57%;
 }
 
 @layer base {
@@ -85,19 +101,19 @@
 
 /* MDX Content Styles */
 .mdx-content {
-  @apply prose prose-neutral max-w-none;
+  @apply prose prose-neutral dark:prose-invert max-w-none;
 }
 
 .mdx-content h1 {
-  @apply text-3xl font-bold text-primary mb-4;
+  @apply text-3xl font-bold text-foreground mb-4;
 }
 
 .mdx-content h2 {
-  @apply text-2xl font-semibold text-primary mb-3;
+  @apply text-2xl font-semibold text-foreground mb-3;
 }
 
 .mdx-content h3 {
-  @apply text-xl font-semibold text-primary mb-2;
+  @apply text-xl font-semibold text-foreground mb-2;
 }
 
 .mdx-content p {
@@ -105,18 +121,17 @@
 }
 
 .mdx-content code {
-  @apply px-1 py-0.5 rounded text-sm;
+  @apply px-1 py-0.5 rounded text-sm text-foreground;
   background-color: hsl(var(--code-bg));
-  color: hsl(var(--foreground));
   font-family: 'Fira Code', Monaco, Consolas, monospace;
 }
 
 .mdx-content pre {
-  @apply bg-muted p-4 rounded-lg overflow-x-auto mb-4;
+  @apply bg-muted p-4 rounded-lg overflow-x-auto mb-4 text-foreground;
 }
 
 .mdx-content pre code {
-  @apply bg-transparent p-0;
+  @apply bg-transparent p-0 text-foreground;
 }
 
 .mdx-content ul, .mdx-content ol {
@@ -129,7 +144,7 @@
 }
 
 .table-of-contents h3 {
-  @apply text-lg font-semibold text-primary mb-3 mt-0;
+  @apply text-lg font-semibold text-foreground mb-3 mt-0;
 }
 
 .table-of-contents ol {
@@ -186,7 +201,7 @@
 }
 
 .mdx-content .table-of-contents h3 {
-  @apply text-lg font-semibold text-primary mb-3 mt-0;
+  @apply text-lg font-semibold text-foreground mb-3 mt-0;
 }
 
 .mdx-content .table-of-contents ul {
