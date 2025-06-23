@@ -101,7 +101,7 @@
 
 /* MDX Content Styles */
 .mdx-content {
-  @apply prose prose-neutral dark:prose-invert max-w-none;
+  @apply prose prose-neutral dark:prose-invert max-w-none prose-li:my-0;
 }
 
 .mdx-content h1 {
@@ -136,6 +136,10 @@
 
 .mdx-content ul, .mdx-content ol {
   @apply mb-4 pl-6;
+}
+
+.mdx-content li {
+  @apply mb-1;
 }
 
 /* Table of Contents Styles */
@@ -181,10 +185,6 @@
 
 .table-of-contents a:hover {
   @apply underline;
-}
-
-.mdx-content li {
-  @apply mb-1;
 }
 
 .mdx-content blockquote {
