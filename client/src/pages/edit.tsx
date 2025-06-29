@@ -23,13 +23,21 @@ export default function EditPage() {
   const [editCode, setEditCode] = useState("");
   const [isAuthorized, setIsAuthorized] = useState(false);
 
-  const { data: paste, isLoading, error } = useQuery<Paste>({
+  const {
+    data: paste,
+    isLoading,
+    error,
+  } = useQuery<Paste>({
     queryKey: [`/api/pastes/${slug}`],
     enabled: !!slug,
   });
 
   const updatePasteMutation = useMutation({
-    mutationFn: async (data: { title?: string; content: string; editCode: string }) => {
+    mutationFn: async (data: {
+      title?: string;
+      content: string;
+      editCode: string;
+    }) => {
       const response = await apiRequest("PUT", `/api/pastes/${slug}`, data);
       return response.json() as Promise<Paste>;
     },
@@ -120,10 +128,13 @@ export default function EditPage() {
             <CardContent className="pt-6">
               <div className="flex mb-4 gap-2">
                 <AlertCircle className="h-8 w-8 text-destructive" />
-                <h1 className="text-2xl font-bold text-foreground">Paste Not Found</h1>
+                <h1 className="text-2xl font-bold text-foreground">
+                  Paste Not Found
+                </h1>
               </div>
               <p className="mt-4 text-sm text-muted-foreground mb-4">
-                The paste you're trying to edit doesn't exist or may have been removed.
+                The paste you're trying to edit doesn't exist or may have been
+                removed.
               </p>
               <Button onClick={() => setLocation("/")} className="w-full">
                 Create New Paste
@@ -142,9 +153,12 @@ export default function EditPage() {
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <Card className="max-w-md mx-auto">
             <CardContent className="pt-6">
-              <h1 className="text-2xl font-bold text-foreground mb-4">Edit Paste</h1>
+              <h1 className="text-2xl font-bold text-foreground mb-4">
+                Edit Paste
+              </h1>
               <p className="text-sm text-muted-foreground mb-4">
-                This paste requires an edit code to modify. Please enter the edit code below.
+                This paste requires an edit code to modify. Please enter the
+                edit code below.
               </p>
               <div className="space-y-4">
                 <Input
@@ -152,13 +166,16 @@ export default function EditPage() {
                   value={editCode}
                   onChange={(e) => setEditCode(e.target.value)}
                   type="password"
-                  onKeyDown={(e) => e.key === 'Enter' && handleAuth()}
+                  onKeyDown={(e) => e.key === "Enter" && handleAuth()}
                 />
                 <div className="flex gap-2">
                   <Button onClick={handleAuth} className="flex-1">
                     Authenticate
                   </Button>
-                  <Button onClick={() => setLocation(`/${slug}`)} variant="outline">
+                  <Button
+                    onClick={() => setLocation(`/${slug}`)}
+                    variant="outline"
+                  >
                     Cancel
                   </Button>
                 </div>
@@ -182,10 +199,10 @@ export default function EditPage() {
         {/* Tab Navigation */}
         <div className="mb-4">
           <nav className="flex space-x-6" role="tablist">
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "text" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "text"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("text")}
@@ -193,10 +210,10 @@ export default function EditPage() {
             >
               Text
             </button>
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "preview" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "preview"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("preview")}
@@ -211,21 +228,16 @@ export default function EditPage() {
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
-            <Editor 
-              content={content}
-              onChange={setContent}
-            />
+            <Editor content={content} onChange={setContent} />
           )}
-          
+
           {/* Preview Tab */}
-          {activeTab === "preview" && (
-            <MDXPreview content={content} />
-          )}
+          {activeTab === "preview" && <MDXPreview content={content} />}
         </div>
 
         {/* Bottom Actions */}
         <div className="mt-6 flex justify-between items-center">
-          <Button 
+          <Button
             onClick={handleUpdate}
             disabled={updatePasteMutation.isPending || !content.trim()}
             variant="outline"
@@ -233,12 +245,10 @@ export default function EditPage() {
           >
             {updatePasteMutation.isPending ? "Updating..." : "Go"}
           </Button>
-          
+
           <div className="flex space-x-4">
-            <span className="text-sm text-gray-500 py-2">
-              Editing: /{slug}
-            </span>
-            <Button 
+            <span className="text-sm text-gray-500 py-2">Editing: /{slug}</span>
+            <Button
               onClick={() => setLocation(`/${slug}`)}
               variant="outline"
               className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
@@ -251,18 +261,28 @@ export default function EditPage() {
         {/* Footer Links */}
         <div className="mt-8 text-center">
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
-            <a href="#" className="hover:text-blue-600">new</a>
+            <a href="#" className="hover:text-blue-600">
+              new
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">what</a>
+            <a href="#" className="hover:text-blue-600">
+              what
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">how</a>
+            <a href="#" className="hover:text-blue-600">
+              how
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">langs</a>
+            <a href="#" className="hover:text-blue-600">
+              langs
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">contacts</a>
+            <a href="#" className="hover:text-blue-600">
+              contacts
+            </a>
           </div>
           <div className="mt-2 text-xs text-gray-500">
-            Rentry.co - Markdown Paste Service
+            Rentri.sh - Markdown Paste Bin
           </div>
         </div>
       </main>

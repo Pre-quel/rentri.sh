@@ -17,9 +17,15 @@ export default function PastePage() {
   const { slug } = useParams<{ slug: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">("preview");
+  const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">(
+    "preview",
+  );
 
-  const { data: paste, isLoading, error } = useQuery<Paste & { hasEditCode?: boolean }>({
+  const {
+    data: paste,
+    isLoading,
+    error,
+  } = useQuery<Paste & { hasEditCode?: boolean }>({
     queryKey: [`/api/pastes/${slug}`],
     enabled: !!slug,
   });
@@ -38,7 +44,8 @@ export default function PastePage() {
     } catch (error) {
       toast({
         title: "Failed to copy URL",
-        description: "Please copy the URL manually from your browser's address bar.",
+        description:
+          "Please copy the URL manually from your browser's address bar.",
         variant: "destructive",
       });
     }
@@ -46,17 +53,17 @@ export default function PastePage() {
 
   const handleExportPDF = async () => {
     try {
-      const contentElement = document.getElementById('paste-content');
+      const contentElement = document.getElementById("paste-content");
       if (!contentElement) {
-        throw new Error('Content not found');
+        throw new Error("Content not found");
       }
-      
-      const filename = paste?.title 
-        ? paste.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()
+
+      const filename = paste?.title
+        ? paste.title.replace(/[^a-z0-9]/gi, "-").toLowerCase()
         : `paste-${slug}`;
-        
+
       await exportToPDF(contentElement, filename);
-      
+
       toast({
         title: "PDF exported successfully!",
         description: "Your paste has been downloaded as a PDF file.",
@@ -64,7 +71,8 @@ export default function PastePage() {
     } catch (error) {
       toast({
         title: "Export failed",
-        description: "There was an error exporting your paste to PDF. Please try again.",
+        description:
+          "There was an error exporting your paste to PDF. Please try again.",
         variant: "destructive",
       });
     }
@@ -95,10 +103,13 @@ export default function PastePage() {
             <CardContent className="pt-6">
               <div className="flex mb-4 gap-2">
                 <AlertCircle className="h-8 w-8 text-destructive" />
-                <h1 className="text-2xl font-bold text-foreground">Paste Not Found</h1>
+                <h1 className="text-2xl font-bold text-foreground">
+                  Paste Not Found
+                </h1>
               </div>
               <p className="mt-4 text-sm text-muted-foreground mb-4">
-                The paste you're looking for doesn't exist or may have been removed.
+                The paste you're looking for doesn't exist or may have been
+                removed.
               </p>
               <Button onClick={() => setLocation("/")} className="w-full">
                 Create New Paste
@@ -110,12 +121,12 @@ export default function PastePage() {
     );
   }
 
-  const formattedDate = new Date(paste.createdAt).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
+  const formattedDate = new Date(paste.createdAt).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   return (
@@ -130,30 +141,30 @@ export default function PastePage() {
         {/* Tab Navigation */}
         <div className="mb-4">
           <nav className="flex space-x-6" role="tablist">
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "text" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "text"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("text")}
             >
               Text
             </button>
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "preview" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "preview"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("preview")}
             >
               Preview
             </button>
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "how" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "how"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("how")}
@@ -164,51 +175,59 @@ export default function PastePage() {
         </div>
 
         {/* Content Area - Full width for iframes */}
-        <div className={`${isIframeContent ? 'w-full' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'} min-h-[500px]`} id="paste-content">
+        <div
+          className={`${isIframeContent ? "w-full" : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700"} min-h-[500px]`}
+          id="paste-content"
+        >
           {activeTab === "text" && (
             <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-              <Editor 
+              <Editor
                 content={paste.content}
                 onChange={() => {}}
                 readOnly={true}
               />
             </div>
           )}
-          
-          {activeTab === "preview" && (
-            <MDXPreview content={paste.content} />
-          )}
-          
+
+          {activeTab === "preview" && <MDXPreview content={paste.content} />}
+
           {activeTab === "how" && (
             <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 prose prose-neutral max-w-none dark:prose-invert">
               <h3>Markdown Support</h3>
               <p>This service supports Markdown formatting. You can use:</p>
               <ul>
-                <li><strong>Bold text</strong> with **text** or __text__</li>
-                <li><em>Italic text</em> with *text* or _text_</li>
+                <li>
+                  <strong>Bold text</strong> with **text** or __text__
+                </li>
+                <li>
+                  <em>Italic text</em> with *text* or _text_
+                </li>
                 <li>Headers with # ## ### etc.</li>
                 <li>Lists with - or 1.</li>
                 <li>Links with [text](url)</li>
                 <li>Code blocks with ``` or inline code with `code`</li>
               </ul>
               <h3>Iframe Support</h3>
-              <p>If your paste contains only a single iframe tag, it will be rendered directly instead of as markdown for better display.</p>
+              <p>
+                If your paste contains only a single iframe tag, it will be
+                rendered directly instead of as markdown for better display.
+              </p>
             </div>
           )}
         </div>
 
         {/* Bottom Actions */}
         <div className="mt-6 flex justify-between items-center">
-          <Button 
+          <Button
             onClick={() => setLocation("/")}
             variant="outline"
             className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
           >
             Go
           </Button>
-          
+
           <div className="flex space-x-4 items-center">
-            <Button 
+            <Button
               variant="outline"
               size="sm"
               onClick={copyToClipboard}
@@ -216,7 +235,7 @@ export default function PastePage() {
             >
               Share
             </Button>
-            <Button 
+            <Button
               variant="outline"
               size="sm"
               onClick={handleExportPDF}
@@ -225,7 +244,7 @@ export default function PastePage() {
               Export PDF
             </Button>
             {paste.hasEditCode && (
-              <Button 
+              <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setLocation(`/edit/${slug}`)}
@@ -240,18 +259,28 @@ export default function PastePage() {
         {/* Footer Links */}
         <div className="mt-8 text-center">
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
-            <a href="#" className="hover:text-blue-600">new</a>
+            <a href="#" className="hover:text-blue-600">
+              new
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">what</a>
+            <a href="#" className="hover:text-blue-600">
+              what
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">how</a>
+            <a href="#" className="hover:text-blue-600">
+              how
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">langs</a>
+            <a href="#" className="hover:text-blue-600">
+              langs
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">contacts</a>
+            <a href="#" className="hover:text-blue-600">
+              contacts
+            </a>
           </div>
           <div className="mt-2 text-xs text-gray-500">
-            Rentry.co - Markdown Paste Service
+            Rentri.sh - Markdown Paste Bin
           </div>
         </div>
       </main>

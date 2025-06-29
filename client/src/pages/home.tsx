@@ -14,7 +14,9 @@ import type { Paste } from "@shared/schema";
 export default function Home() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">("text");
+  const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">(
+    "text",
+  );
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [customUrl, setCustomUrl] = useState("");
@@ -23,7 +25,12 @@ export default function Home() {
   const [showMetadata, setShowMetadata] = useState(false);
 
   const createPasteMutation = useMutation({
-    mutationFn: async (data: { title?: string; content: string; slug?: string; editCode?: string }) => {
+    mutationFn: async (data: {
+      title?: string;
+      content: string;
+      slug?: string;
+      editCode?: string;
+    }) => {
       const response = await apiRequest("POST", "/api/pastes", data);
       return response.json() as Promise<Paste>;
     },
@@ -185,7 +192,7 @@ After floating images, use \`!;\` to clear floats:
 
 !;
 
-> **Pro tip**: This paste service replicates all rentry.co markdown features!
+> **Pro tip**: This paste bin replicates all rentry.co markdown features!
 `;
 
   return (
@@ -200,10 +207,10 @@ After floating images, use \`!;\` to clear floats:
         {/* Tab Navigation */}
         <div className="mb-4">
           <nav className="flex space-x-6" role="tablist">
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "text" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "text"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("text")}
@@ -211,10 +218,10 @@ After floating images, use \`!;\` to clear floats:
             >
               Text
             </button>
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "preview" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "preview"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("preview")}
@@ -222,10 +229,10 @@ After floating images, use \`!;\` to clear floats:
             >
               Preview
             </button>
-            <button 
+            <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === "how" 
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100" 
+                activeTab === "how"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               }`}
               onClick={() => setActiveTab("how")}
@@ -240,26 +247,19 @@ After floating images, use \`!;\` to clear floats:
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
-            <Editor 
-              content={content}
-              onChange={setContent}
-            />
+            <Editor content={content} onChange={setContent} />
           )}
-          
+
           {/* Preview Tab */}
-          {activeTab === "preview" && (
-            <MDXPreview content={content} />
-          )}
-          
+          {activeTab === "preview" && <MDXPreview content={content} />}
+
           {/* How Tab */}
-          {activeTab === "how" && (
-            <MDXPreview content={howContent} />
-          )}
+          {activeTab === "how" && <MDXPreview content={howContent} />}
         </div>
 
         {/* Metadata Toggle */}
         <div className="mt-4">
-          <button 
+          <button
             className="text-blue-500 hover:text-blue-600 text-sm"
             onClick={() => setShowMetadata(!showMetadata)}
           >
@@ -272,7 +272,10 @@ After floating images, use \`!;\` to clear floats:
           <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label htmlFor="title" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+                <label
+                  htmlFor="title"
+                  className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                >
                   Title (optional)
                 </label>
                 <Input
@@ -284,7 +287,10 @@ After floating images, use \`!;\` to clear floats:
                 />
               </div>
               <div>
-                <label htmlFor="custom-url" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+                <label
+                  htmlFor="custom-url"
+                  className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                >
                   Custom URL (optional)
                 </label>
                 <Input
@@ -296,7 +302,10 @@ After floating images, use \`!;\` to clear floats:
                 />
               </div>
               <div>
-                <label htmlFor="edit-code" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+                <label
+                  htmlFor="edit-code"
+                  className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                >
                   Edit Code (optional)
                 </label>
                 <Input
@@ -314,7 +323,7 @@ After floating images, use \`!;\` to clear floats:
 
         {/* Bottom Actions */}
         <div className="mt-6 flex justify-between items-center">
-          <Button 
+          <Button
             onClick={handleSave}
             disabled={createPasteMutation.isPending || !content.trim()}
             variant="outline"
@@ -322,7 +331,7 @@ After floating images, use \`!;\` to clear floats:
           >
             {createPasteMutation.isPending ? "Creating..." : "Go"}
           </Button>
-          
+
           <div className="flex space-x-4">
             <Input
               placeholder="Custom edit code"
@@ -342,18 +351,28 @@ After floating images, use \`!;\` to clear floats:
         {/* Footer Links */}
         <div className="mt-8 text-center">
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
-            <a href="#" className="hover:text-blue-600">new</a>
+            <a href="#" className="hover:text-blue-600">
+              new
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">what</a>
+            <a href="#" className="hover:text-blue-600">
+              what
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">how</a>
+            <a href="#" className="hover:text-blue-600">
+              how
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">langs</a>
+            <a href="#" className="hover:text-blue-600">
+              langs
+            </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">contacts</a>
+            <a href="#" className="hover:text-blue-600">
+              contacts
+            </a>
           </div>
           <div className="mt-2 text-xs text-gray-500">
-            Rentry.co - Markdown Paste Service
+            Rentri.sh - Markdown Paste Bin
           </div>
         </div>
       </main>
