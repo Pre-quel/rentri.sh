@@ -112,7 +112,7 @@ export default function Home() {
 
     // Handle expiration
     let expiresAt: string | undefined;
-    if (expiration) {
+    if (expiration && expiration !== "never") {
       const now = new Date();
       let expirationDate: Date;
       switch (expiration) {
@@ -473,7 +473,7 @@ After floating images, use \`!;\` to clear floats:
                       <SelectValue placeholder="Never" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Never</SelectItem>
+                      <SelectItem value="never">Never</SelectItem>
                       <SelectItem value="1hour">1 hour</SelectItem>
                       <SelectItem value="1day">1 day</SelectItem>
                       <SelectItem value="1week">1 week</SelectItem>
