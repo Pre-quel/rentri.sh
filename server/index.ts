@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { storage } from "./storage";
 
 const app = express();
 app.use(express.json());
@@ -66,5 +67,22 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+  });
+
+  // Setup cleanup service for expired pastes
+  const cleanupInterval = setInterval(async () => {
+    try {
+      const deletedCount = await storage.cleanupExpiredPastes();
+      if (deletedCount > 0) {
+        log(`Cleaned up ${deletedCount} expired pastes`);
+      }
+    } catch (error) {
+      log(`Error during cleanup: ${error}`);
+    }
+  }, 60 * 60 * 1000); // Run every hour
+
+  // Cleanup on shutdown
+  process.on('SIGTERM', () => {
+    clearInterval(cleanupInterval);
   });
 })();

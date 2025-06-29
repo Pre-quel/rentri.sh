@@ -115,9 +115,12 @@ export default function PastePage() {
     attemptDecryption(password.trim());
   };
 
+  const displayContent = decryptedContent || paste?.content || "";
+  const displayTitle = decryptedTitle || paste?.title || "";
+  
   const isIframeContent = useMemo(() => {
-    return paste ? detectSingleIframe(paste.content) !== null : false;
-  }, [paste?.content]);
+    return displayContent ? detectSingleIframe(displayContent) !== null : false;
+  }, [displayContent]);
 
   const copyToClipboard = async () => {
     try {
@@ -206,6 +209,78 @@ export default function PastePage() {
     );
   }
 
+  // Show password input for encrypted pastes
+  if (paste.isEncrypted && showPasswordInput) {
+    return (
+      <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+        <main className="container mx-auto px-4 py-8 max-w-md">
+          <div className="flex justify-between items-center mb-8">
+            <div></div>
+            <ThemeToggle />
+          </div>
+          
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardContent className="pt-6">
+              <div className="flex mb-4 gap-2 items-center">
+                <Lock className="h-6 w-6 text-blue-500" />
+                <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                  Encrypted Paste
+                </h1>
+              </div>
+              
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                This paste is encrypted and requires a password to view. Enter the password to decrypt the content.
+              </p>
+              
+              {decryptionError && (
+                <Alert className="mb-4 border-red-200 dark:border-red-800">
+                  <AlertCircle className="h-4 w-4 text-red-500" />
+                  <AlertDescription className="text-red-800 dark:text-red-200">
+                    {decryptionError}
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="password" className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                    Password
+                  </label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Enter password to decrypt..."
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handlePasswordSubmit()}
+                    className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                  />
+                </div>
+                
+                <div className="flex space-x-2">
+                  <Button
+                    onClick={handlePasswordSubmit}
+                    className="flex-1 bg-blue-500 hover:bg-blue-600 text-white"
+                  >
+                    <Unlock className="h-4 w-4 mr-2" />
+                    Decrypt
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setLocation("/")}
+                    className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
   const formattedDate = new Date(paste.createdAt).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
@@ -267,14 +342,14 @@ export default function PastePage() {
           {activeTab === "text" && (
             <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
               <Editor
-                content={paste.content}
+                content={displayContent}
                 onChange={() => {}}
                 readOnly={true}
               />
             </div>
           )}
 
-          {activeTab === "preview" && <MDXPreview content={paste.content} />}
+          {activeTab === "preview" && <MDXPreview content={displayContent} />}
 
           {activeTab === "how" && (
             <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 prose prose-neutral max-w-none dark:prose-invert">
