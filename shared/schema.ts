@@ -26,11 +26,21 @@ export const insertPasteSchema = createInsertSchema(pastes).pick({
   content: true,
   slug: true,
   editCode: true,
+  isEncrypted: true,
+  encryptionIv: true,
+  encryptionSalt: true,
+  expiresAt: true,
+  maxViews: true,
 }).extend({
   title: z.string().optional(),
   content: z.string().min(1, "Content is required"),
   slug: z.string().min(4, "Custom URL must be at least 4 characters").optional(),
   editCode: z.string().min(4, "Edit code must be at least 4 characters").optional(),
+  isEncrypted: z.boolean().default(false),
+  encryptionIv: z.string().optional(),
+  encryptionSalt: z.string().optional(),
+  expiresAt: z.date().optional(),
+  maxViews: z.number().positive().optional(),
 });
 
 export const updatePasteSchema = createInsertSchema(pastes).pick({

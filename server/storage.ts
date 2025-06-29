@@ -1,6 +1,6 @@
 import { users, pastes, type User, type InsertUser, type Paste, type InsertPaste } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 export interface IStorage {
@@ -12,6 +12,7 @@ export interface IStorage {
   createPaste(paste: InsertPaste): Promise<Paste>;
   updatePaste(slug: string, paste: Partial<Paste>, editCode: string): Promise<Paste | null>;
   getAllPastes(): Promise<Paste[]>;
+  cleanupExpiredPastes(): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -35,7 +36,31 @@ export class DatabaseStorage implements IStorage {
 
   async getPaste(slug: string): Promise<Paste | undefined> {
     const [paste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
-    return paste || undefined;
+    
+    if (!paste) {
+      return undefined;
+    }
+    
+    // Check if paste has expired
+    if (paste.expiresAt && new Date() > paste.expiresAt) {
+      // Delete expired paste
+      await db.delete(pastes).where(eq(pastes.slug, slug));
+      return undefined;
+    }
+    
+    // Check if paste has exceeded max views
+    if (paste.maxViews && paste.viewCount >= paste.maxViews) {
+      // Delete paste that exceeded view limit
+      await db.delete(pastes).where(eq(pastes.slug, slug));
+      return undefined;
+    }
+    
+    // Increment view count for non-encrypted pastes or when accessing with password
+    await db.update(pastes)
+      .set({ viewCount: paste.viewCount + 1 })
+      .where(eq(pastes.slug, slug));
+    
+    return { ...paste, viewCount: paste.viewCount + 1 };
   }
 
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {
@@ -72,6 +97,13 @@ export class DatabaseStorage implements IStorage {
 
   async getAllPastes(): Promise<Paste[]> {
     return await db.select().from(pastes).orderBy(pastes.createdAt);
+  }
+
+  async cleanupExpiredPastes(): Promise<number> {
+    const now = new Date();
+    const result = await db.delete(pastes)
+      .where(lt(pastes.expiresAt, now));
+    return result.rowCount || 0;
   }
 }
 

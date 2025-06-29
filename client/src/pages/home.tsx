@@ -7,8 +7,11 @@ import MDXPreview from "@/components/mdx-preview";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { encryptContent, generateUrlSafeKey, setPasswordInUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
 export default function Home() {
@@ -23,6 +26,12 @@ export default function Home() {
   const [editCode, setEditCode] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [showMetadata, setShowMetadata] = useState(false);
+  
+  // Security options
+  const [isEncrypted, setIsEncrypted] = useState(false);
+  const [customPassword, setCustomPassword] = useState("");
+  const [expiration, setExpiration] = useState("");
+  const [maxViews, setMaxViews] = useState("");
 
   const createPasteMutation = useMutation({
     mutationFn: async (data: {
