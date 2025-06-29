@@ -1,13 +1,22 @@
-import { pgTable, text, serial, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const pastes = pgTable("pastes", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull().unique(),
-  title: text("title"),
-  content: text("content").notNull(),
+  title: text("title"), // Encrypted if paste is encrypted
+  content: text("content").notNull(), // Always encrypted
   editCode: text("edit_code"),
+  // Encryption metadata
+  isEncrypted: boolean("is_encrypted").default(false).notNull(),
+  encryptionIv: text("encryption_iv"), // Initialization vector for AES
+  encryptionSalt: text("encryption_salt"), // Salt for key derivation  
+  // Security features
+  expiresAt: timestamp("expires_at"), // Auto-delete after this time
+  maxViews: integer("max_views"), // Auto-delete after this many views
+  viewCount: integer("view_count").default(0).notNull(),
+  // Metadata
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
