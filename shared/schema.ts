@@ -36,10 +36,10 @@ export const insertPasteSchema = createInsertSchema(pastes).pick({
   content: z.string().min(1, "Content is required"),
   slug: z.string().min(4, "Custom URL must be at least 4 characters").optional(),
   editCode: z.string().min(4, "Edit code must be at least 4 characters").optional(),
-  isEncrypted: z.boolean().default(false),
+  isEncrypted: z.boolean().default(false).optional(),
   encryptionIv: z.string().optional(),
   encryptionSalt: z.string().optional(),
-  expiresAt: z.date().optional(),
+  expiresAt: z.string().transform((val) => val ? new Date(val) : undefined).optional(),
   maxViews: z.number().positive().optional(),
 });
 

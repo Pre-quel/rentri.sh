@@ -42,7 +42,7 @@ export default function Home() {
       isEncrypted?: boolean;
       encryptionIv?: string;
       encryptionSalt?: string;
-      expiresAt?: Date;
+      expiresAt?: string;
       maxViews?: number;
     }) => {
       const response = await apiRequest("POST", "/api/pastes", data);
@@ -111,35 +111,42 @@ export default function Home() {
     }
 
     // Handle expiration
-    let expiresAt: Date | undefined;
+    let expiresAt: string | undefined;
     if (expiration) {
       const now = new Date();
+      let expirationDate: Date;
       switch (expiration) {
         case "1hour":
-          expiresAt = new Date(now.getTime() + 60 * 60 * 1000);
+          expirationDate = new Date(now.getTime() + 60 * 60 * 1000);
           break;
         case "1day":
-          expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+          expirationDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
           break;
         case "1week":
-          expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+          expirationDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
           break;
         case "1month":
-          expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+          expirationDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
           break;
+        default:
+          expirationDate = now;
       }
+      expiresAt = expirationDate.toISOString();
     }
 
-    createPasteMutation.mutate({
+    const pasteData = {
       title: finalTitle,
       content: finalContent,
       slug: customUrl.trim() || undefined,
       editCode: editCode.trim() || undefined,
       maxViews: maxViews ? parseInt(maxViews) : undefined,
       expiresAt,
-      isEncrypted: isEncrypted,
+      isEncrypted: isEncrypted || false,
       ...encryptionData,
-    });
+    };
+
+    console.log('Creating paste with data:', pasteData); // Debug log
+    createPasteMutation.mutate(pasteData);
   };
 
   const howContent = `# Markdown Cheatsheet
@@ -331,13 +338,33 @@ After floating images, use \`!;\` to clear floats:
           {activeTab === "how" && <MDXPreview content={howContent} />}
         </div>
 
-        {/* Metadata Toggle */}
-        <div className="mt-4">
+        {/* Security & Metadata Toggle */}
+        <div className="mt-4 space-y-2">
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="encrypt-main"
+              checked={isEncrypted}
+              onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
+            />
+            <label
+              htmlFor="encrypt-main"
+              className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer"
+            >
+              🔒 Encrypt this paste (secure like rentry.co)
+            </label>
+          </div>
+          
+          {isEncrypted && (
+            <div className="ml-6 text-xs text-blue-600 dark:text-blue-400">
+              Content will be encrypted in your browser before uploading
+            </div>
+          )}
+          
           <button
             className="text-blue-500 hover:text-blue-600 text-sm"
             onClick={() => setShowMetadata(!showMetadata)}
           >
-            + Metadata
+            + Advanced Options
           </button>
         </div>
 
