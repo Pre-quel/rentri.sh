@@ -11,6 +11,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { AlertCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { decryptContent, encryptContent, getPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
 export default function EditPage() {
@@ -22,6 +23,9 @@ export default function EditPage() {
   const [content, setContent] = useState("");
   const [editCode, setEditCode] = useState("");
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [decryptionPassword, setDecryptionPassword] = useState("");
+  const [isDecrypted, setIsDecrypted] = useState(false);
+  const [needsDecryption, setNeedsDecryption] = useState(false);
 
   const {
     data: paste,
@@ -60,10 +64,71 @@ export default function EditPage() {
 
   useEffect(() => {
     if (paste) {
-      setTitle(paste.title || "");
-      setContent(paste.content);
+      if (paste.isEncrypted) {
+        setNeedsDecryption(true);
+        // Try to get password from URL first
+        const urlPassword = getPasswordFromUrl();
+        if (urlPassword) {
+          setDecryptionPassword(urlPassword);
+          handleDecryption(urlPassword);
+        }
+      } else {
+        setTitle(paste.title || "");
+        setContent(paste.content);
+        setIsDecrypted(true);
+      }
     }
   }, [paste]);
+
+  const handleDecryption = (password?: string) => {
+    if (!paste || !paste.isEncrypted) return;
+    
+    const passwordToUse = password || decryptionPassword;
+    if (!passwordToUse) {
+      toast({
+        title: "Password required",
+        description: "Please enter the password to decrypt this paste.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const decryptedTitle = paste.title ? decryptContent({
+        encryptedContent: paste.title,
+        iv: paste.encryptionIv!,
+        salt: paste.encryptionSalt!,
+        password: passwordToUse,
+      }) : "";
+
+      const decryptedContent = decryptContent({
+        encryptedContent: paste.content,
+        iv: paste.encryptionIv!,
+        salt: paste.encryptionSalt!,
+        password: passwordToUse,
+      });
+
+      if (decryptedContent === null) {
+        toast({
+          title: "Decryption failed",
+          description: "Invalid password or corrupted data.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setTitle(decryptedTitle || "");
+      setContent(decryptedContent);
+      setIsDecrypted(true);
+      setNeedsDecryption(false);
+    } catch (error) {
+      toast({
+        title: "Decryption error",
+        description: "Failed to decrypt the paste content.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleAuth = () => {
     if (!editCode.trim()) {
@@ -96,9 +161,32 @@ export default function EditPage() {
       return;
     }
 
+    let finalTitle = title.trim() || undefined;
+    let finalContent = content.trim();
+
+    // If this is an encrypted paste, re-encrypt the content
+    if (paste?.isEncrypted && decryptionPassword) {
+      try {
+        if (finalTitle) {
+          const encryptedTitle = encryptContent(finalTitle, decryptionPassword);
+          finalTitle = encryptedTitle.encryptedContent;
+        }
+        
+        const encryptedContent = encryptContent(finalContent, decryptionPassword);
+        finalContent = encryptedContent.encryptedContent;
+      } catch (error) {
+        toast({
+          title: "Encryption error",
+          description: "Failed to encrypt the updated content.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     updatePasteMutation.mutate({
-      title: title.trim() || undefined,
-      content: content.trim(),
+      title: finalTitle,
+      content: finalContent,
       editCode: editCode.trim(),
     });
   };
@@ -139,6 +227,47 @@ export default function EditPage() {
               <Button onClick={() => setLocation("/")} className="w-full">
                 Create New Paste
               </Button>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  // Show decryption screen for encrypted pastes
+  if (needsDecryption && !isDecrypted) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header onCreateNew={() => setLocation("/")} />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <Card className="max-w-md mx-auto">
+            <CardContent className="pt-6">
+              <h1 className="text-2xl font-bold text-foreground mb-4">
+                🔒 Decrypt Paste
+              </h1>
+              <p className="text-sm text-muted-foreground mb-4">
+                This paste is encrypted. Enter the password to decrypt and edit it.
+              </p>
+              <div className="space-y-4">
+                <Input
+                  placeholder="Enter decryption password"
+                  value={decryptionPassword}
+                  onChange={(e) => setDecryptionPassword(e.target.value)}
+                  type="password"
+                  onKeyDown={(e) => e.key === "Enter" && handleDecryption()}
+                />
+                <div className="flex gap-2">
+                  <Button onClick={() => handleDecryption()} className="flex-1">
+                    Decrypt
+                  </Button>
+                  <Button
+                    onClick={() => setLocation(`/${slug}`)}
+                    variant="outline"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </main>
@@ -223,6 +352,15 @@ export default function EditPage() {
             </button>
           </nav>
         </div>
+
+        {/* Encryption Status */}
+        {paste?.isEncrypted && (
+          <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
+            <p className="text-sm text-blue-800 dark:text-blue-200">
+              🔒 <strong>Encrypted paste:</strong> Content is decrypted for editing and will be re-encrypted when saved.
+            </p>
+          </div>
+        )}
 
         {/* Content Area */}
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]">
