@@ -1,16 +1,19 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import Header from "@/components/header";
 import MDXPreview from "@/components/mdx-preview";
 import Editor from "@/components/editor";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, AlertCircle, Edit, Download } from "lucide-react";
+import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "lucide-react";
 import { exportToPDF } from "@/lib/pdf-export";
 import { detectSingleIframe } from "@/lib/mdx";
+import { decryptContent, getPasswordFromUrl, clearPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
 export default function PastePage() {
@@ -20,6 +23,13 @@ export default function PastePage() {
   const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">(
     "preview",
   );
+  
+  // Encryption state
+  const [password, setPassword] = useState("");
+  const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
+  const [decryptedTitle, setDecryptedTitle] = useState<string | null>(null);
+  const [decryptionError, setDecryptionError] = useState<string | null>(null);
+  const [showPasswordInput, setShowPasswordInput] = useState(false);
 
   const {
     data: paste,
@@ -29,6 +39,81 @@ export default function PastePage() {
     queryKey: [`/api/pastes/${slug}`],
     enabled: !!slug,
   });
+
+  // Handle automatic decryption when password is in URL or when paste is loaded
+  useEffect(() => {
+    if (!paste) return;
+
+    // Check if paste is encrypted
+    if (paste.isEncrypted) {
+      // Try to get password from URL hash
+      const urlPassword = getPasswordFromUrl();
+      if (urlPassword) {
+        setPassword(urlPassword);
+        attemptDecryption(urlPassword);
+        // Clear password from URL for security
+        clearPasswordFromUrl();
+      } else {
+        setShowPasswordInput(true);
+      }
+    } else {
+      // Not encrypted, use content directly
+      setDecryptedContent(paste.content);
+      setDecryptedTitle(paste.title || null);
+    }
+  }, [paste]);
+
+  const attemptDecryption = (decryptPassword: string) => {
+    if (!paste || !paste.isEncrypted || !paste.encryptionIv || !paste.encryptionSalt) {
+      return;
+    }
+
+    try {
+      // Decrypt content
+      const decryptedContentResult = decryptContent({
+        encryptedContent: paste.content,
+        iv: paste.encryptionIv,
+        salt: paste.encryptionSalt,
+        password: decryptPassword,
+      });
+
+      if (decryptedContentResult) {
+        setDecryptedContent(decryptedContentResult);
+        setDecryptionError(null);
+        setShowPasswordInput(false);
+
+        // Decrypt title if it exists
+        if (paste.title) {
+          const decryptedTitleResult = decryptContent({
+            encryptedContent: paste.title,
+            iv: paste.encryptionIv,
+            salt: paste.encryptionSalt,
+            password: decryptPassword,
+          });
+          setDecryptedTitle(decryptedTitleResult);
+        }
+
+        toast({
+          title: "Paste decrypted successfully!",
+          description: "The encrypted content has been unlocked.",
+        });
+      } else {
+        setDecryptionError("Invalid password. Please check your password and try again.");
+        setShowPasswordInput(true);
+      }
+    } catch (error) {
+      setDecryptionError("Failed to decrypt paste. The password may be incorrect.");
+      setShowPasswordInput(true);
+    }
+  };
+
+  const handlePasswordSubmit = () => {
+    if (!password.trim()) {
+      setDecryptionError("Please enter a password.");
+      return;
+    }
+    attemptDecryption(password.trim());
+  };
 
   const isIframeContent = useMemo(() => {
     return paste ? detectSingleIframe(paste.content) !== null : false;

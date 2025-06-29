@@ -39,15 +39,26 @@ export default function Home() {
       content: string;
       slug?: string;
       editCode?: string;
+      isEncrypted?: boolean;
+      encryptionIv?: string;
+      encryptionSalt?: string;
+      expiresAt?: Date;
+      maxViews?: number;
     }) => {
       const response = await apiRequest("POST", "/api/pastes", data);
       return response.json() as Promise<Paste>;
     },
-    onSuccess: (paste) => {
+    onSuccess: (paste, variables) => {
       toast({
         title: "Paste created successfully!",
         description: `Your paste is available at /${paste.slug}`,
       });
+      
+      // If encrypted, add password to URL for sharing
+      if (variables.isEncrypted && customPassword) {
+        setPasswordInUrl(customPassword);
+      }
+      
       setLocation(`/${paste.slug}`);
     },
     onError: (error) => {
@@ -69,11 +80,65 @@ export default function Home() {
       return;
     }
 
+    let finalContent = content.trim();
+    let finalTitle = title.trim() || undefined;
+    let encryptionData = {};
+
+    // Handle encryption if enabled
+    if (isEncrypted) {
+      const password = customPassword || generateUrlSafeKey();
+      
+      // Encrypt content
+      const contentEncryption = encryptContent(finalContent, password);
+      finalContent = contentEncryption.encryptedContent;
+      
+      // Encrypt title if provided
+      if (finalTitle) {
+        const titleEncryption = encryptContent(finalTitle, password);
+        finalTitle = titleEncryption.encryptedContent;
+      }
+      
+      encryptionData = {
+        isEncrypted: true,
+        encryptionIv: contentEncryption.iv,
+        encryptionSalt: contentEncryption.salt,
+      };
+      
+      // Store password for URL sharing
+      if (!customPassword) {
+        setCustomPassword(password);
+      }
+    }
+
+    // Handle expiration
+    let expiresAt: Date | undefined;
+    if (expiration) {
+      const now = new Date();
+      switch (expiration) {
+        case "1hour":
+          expiresAt = new Date(now.getTime() + 60 * 60 * 1000);
+          break;
+        case "1day":
+          expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+          break;
+        case "1week":
+          expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+          break;
+        case "1month":
+          expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+          break;
+      }
+    }
+
     createPasteMutation.mutate({
-      title: title.trim() || undefined,
-      content: content.trim(),
+      title: finalTitle,
+      content: finalContent,
       slug: customUrl.trim() || undefined,
       editCode: editCode.trim() || undefined,
+      maxViews: maxViews ? parseInt(maxViews) : undefined,
+      expiresAt,
+      isEncrypted: isEncrypted,
+      ...encryptionData,
     });
   };
 
@@ -279,7 +344,7 @@ After floating images, use \`!;\` to clear floats:
         {/* Metadata Section */}
         {showMetadata && (
           <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label
                   htmlFor="title"
@@ -326,6 +391,98 @@ After floating images, use \`!;\` to clear floats:
                   className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
                 />
               </div>
+            </div>
+            
+            {/* Security Options */}
+            <div className="border-t border-gray-200 dark:border-gray-600 pt-4">
+              <h3 className="text-sm font-medium mb-3 text-gray-700 dark:text-gray-300">Security Options</h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Encryption Toggle */}
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="encrypt"
+                    checked={isEncrypted}
+                    onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
+                  />
+                  <label
+                    htmlFor="encrypt"
+                    className="text-sm font-medium text-gray-700 dark:text-gray-300"
+                  >
+                    Encrypt paste
+                  </label>
+                </div>
+                
+                {/* Custom Password (if encrypted) */}
+                {isEncrypted && (
+                  <div>
+                    <label
+                      htmlFor="password"
+                      className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                    >
+                      Password (optional)
+                    </label>
+                    <Input
+                      id="password"
+                      placeholder="Auto-generated if empty"
+                      value={customPassword}
+                      onChange={(e) => setCustomPassword(e.target.value)}
+                      type="password"
+                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+                )}
+                
+                {/* Expiration */}
+                <div>
+                  <label
+                    htmlFor="expiration"
+                    className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                  >
+                    Auto-delete after
+                  </label>
+                  <Select value={expiration} onValueChange={setExpiration}>
+                    <SelectTrigger className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
+                      <SelectValue placeholder="Never" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Never</SelectItem>
+                      <SelectItem value="1hour">1 hour</SelectItem>
+                      <SelectItem value="1day">1 day</SelectItem>
+                      <SelectItem value="1week">1 week</SelectItem>
+                      <SelectItem value="1month">1 month</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                {/* Max Views */}
+                <div>
+                  <label
+                    htmlFor="max-views"
+                    className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                  >
+                    Max views
+                  </label>
+                  <Input
+                    id="max-views"
+                    placeholder="Unlimited"
+                    value={maxViews}
+                    onChange={(e) => setMaxViews(e.target.value)}
+                    type="number"
+                    min="1"
+                    className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                  />
+                </div>
+              </div>
+              
+              {isEncrypted && (
+                <div className="mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
+                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                    🔒 <strong>Encrypted paste:</strong> Content will be encrypted in your browser before uploading. 
+                    The server will never see your original content. Share the full URL (including the password) to allow others to decrypt it.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}
