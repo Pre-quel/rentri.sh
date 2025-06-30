@@ -10,6 +10,7 @@ export const pastes = pgTable("pastes", {
   editCode: text("edit_code"),
   // Encryption metadata
   isEncrypted: boolean("is_encrypted").default(false).notNull(),
+  encryptionType: text("encryption_type"), // "client" or "server"
   encryptionIv: text("encryption_iv"), // Initialization vector for AES
   encryptionSalt: text("encryption_salt"), // Salt for key derivation  
   // Security features
@@ -27,6 +28,7 @@ export const insertPasteSchema = createInsertSchema(pastes).pick({
   slug: true,
   editCode: true,
   isEncrypted: true,
+  encryptionType: true,
   encryptionIv: true,
   encryptionSalt: true,
   expiresAt: true,
@@ -37,6 +39,7 @@ export const insertPasteSchema = createInsertSchema(pastes).pick({
   slug: z.string().min(4, "Custom URL must be at least 4 characters").optional(),
   editCode: z.string().min(4, "Edit code must be at least 4 characters").optional(),
   isEncrypted: z.boolean().default(false).optional(),
+  encryptionType: z.enum(["client", "server"]).optional(),
   encryptionIv: z.string().optional(),
   encryptionSalt: z.string().optional(),
   expiresAt: z.string().transform((val) => val ? new Date(val) : undefined).optional(),

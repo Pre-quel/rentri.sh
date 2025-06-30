@@ -2,6 +2,7 @@ import { users, pastes, type User, type InsertUser, type Paste, type InsertPaste
 import { db } from "./db";
 import { eq, lt } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { encryptContentServer, decryptContentServer } from "./crypto";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -55,12 +56,45 @@ export class DatabaseStorage implements IStorage {
       return undefined;
     }
     
-    // Increment view count for non-encrypted pastes or when accessing with password
+    // Decrypt server-encrypted content before returning
+    let decryptedPaste = { ...paste };
+    if (paste.isEncrypted && paste.encryptionType === 'server') {
+      try {
+        // Decrypt content
+        const decryptedContent = decryptContentServer({
+          encryptedContent: paste.content,
+          iv: paste.encryptionIv!,
+          salt: paste.encryptionSalt!
+        });
+        
+        if (decryptedContent) {
+          decryptedPaste.content = decryptedContent;
+        }
+        
+        // Decrypt title if it exists
+        if (paste.title) {
+          const decryptedTitle = decryptContentServer({
+            encryptedContent: paste.title,
+            iv: paste.encryptionIv!,
+            salt: paste.encryptionSalt!
+          });
+          
+          if (decryptedTitle) {
+            decryptedPaste.title = decryptedTitle;
+          }
+        }
+      } catch (error) {
+        console.error('Failed to decrypt server-encrypted paste:', error);
+        // Return the paste as-is if decryption fails
+      }
+    }
+    
+    // Increment view count
     await db.update(pastes)
       .set({ viewCount: paste.viewCount + 1 })
       .where(eq(pastes.slug, slug));
     
-    return { ...paste, viewCount: paste.viewCount + 1 };
+    return { ...decryptedPaste, viewCount: paste.viewCount + 1 };
   }
 
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {
