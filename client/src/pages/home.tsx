@@ -29,6 +29,7 @@ export default function Home() {
   
   // Security options
   const [isEncrypted, setIsEncrypted] = useState(false);
+  const [encryptionType, setEncryptionType] = useState<"client" | "server">("server");
   const [customPassword, setCustomPassword] = useState("");
   const [expiration, setExpiration] = useState("");
   const [maxViews, setMaxViews] = useState("");
@@ -40,6 +41,7 @@ export default function Home() {
       slug?: string;
       editCode?: string;
       isEncrypted?: boolean;
+      encryptionType?: "client" | "server";
       encryptionIv?: string;
       encryptionSalt?: string;
       expiresAt?: string;
@@ -54,8 +56,8 @@ export default function Home() {
         description: `Your paste is available at /${paste.slug}`,
       });
       
-      // If encrypted, add password to URL for sharing
-      if (variables.isEncrypted && customPassword) {
+      // If client-encrypted, add password to URL for sharing
+      if (variables.isEncrypted && variables.encryptionType === "client" && customPassword) {
         setPasswordInUrl(customPassword);
       }
       
@@ -86,27 +88,37 @@ export default function Home() {
 
     // Handle encryption if enabled
     if (isEncrypted) {
-      const password = customPassword || generateUrlSafeKey();
-      
-      // Encrypt content
-      const contentEncryption = encryptContent(finalContent, password);
-      finalContent = contentEncryption.encryptedContent;
-      
-      // Encrypt title if provided
-      if (finalTitle) {
-        const titleEncryption = encryptContent(finalTitle, password);
-        finalTitle = titleEncryption.encryptedContent;
-      }
-      
-      encryptionData = {
-        isEncrypted: true,
-        encryptionIv: contentEncryption.iv,
-        encryptionSalt: contentEncryption.salt,
-      };
-      
-      // Store password for URL sharing
-      if (!customPassword) {
-        setCustomPassword(password);
+      if (encryptionType === "client") {
+        // Client-side encryption (existing behavior)
+        const password = customPassword || generateUrlSafeKey();
+        
+        // Encrypt content
+        const contentEncryption = encryptContent(finalContent, password);
+        finalContent = contentEncryption.encryptedContent;
+        
+        // Encrypt title if provided
+        if (finalTitle) {
+          const titleEncryption = encryptContent(finalTitle, password);
+          finalTitle = titleEncryption.encryptedContent;
+        }
+        
+        encryptionData = {
+          isEncrypted: true,
+          encryptionType: "client",
+          encryptionIv: contentEncryption.iv,
+          encryptionSalt: contentEncryption.salt,
+        };
+        
+        // Store password for URL sharing
+        if (!customPassword) {
+          setCustomPassword(password);
+        }
+      } else {
+        // Server-side encryption (seamless - no password needed)
+        encryptionData = {
+          isEncrypted: true,
+          encryptionType: "server",
+        };
       }
     }
 
@@ -440,8 +452,47 @@ After floating images, use \`!;\` to clear floats:
                   </label>
                 </div>
                 
-                {/* Custom Password (if encrypted) */}
+                {/* Encryption Type Selection */}
                 {isEncrypted && (
+                  <div className="col-span-2">
+                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                      Encryption Type
+                    </label>
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="server-encrypt"
+                          name="encryptionType"
+                          value="server"
+                          checked={encryptionType === "server"}
+                          onChange={(e) => setEncryptionType(e.target.value as "server" | "client")}
+                          className="text-blue-600"
+                        />
+                        <label htmlFor="server-encrypt" className="text-sm text-gray-700 dark:text-gray-300">
+                          <span className="font-medium">Seamless encryption</span> - No password needed (recommended)
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="client-encrypt"
+                          name="encryptionType"
+                          value="client"
+                          checked={encryptionType === "client"}
+                          onChange={(e) => setEncryptionType(e.target.value as "server" | "client")}
+                          className="text-blue-600"
+                        />
+                        <label htmlFor="client-encrypt" className="text-sm text-gray-700 dark:text-gray-300">
+                          <span className="font-medium">Password encryption</span> - Requires password to view
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Custom Password (only for client encryption) */}
+                {isEncrypted && encryptionType === "client" && (
                   <div>
                     <label
                       htmlFor="password"

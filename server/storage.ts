@@ -99,12 +99,32 @@ export class DatabaseStorage implements IStorage {
 
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {
     const slug = insertPaste.slug || nanoid(8);
+    
+    let pasteData = { ...insertPaste, slug };
+    
+    // Handle server-side encryption
+    if (insertPaste.isEncrypted && insertPaste.encryptionType === 'server') {
+      try {
+        // Encrypt content
+        const encryptedContent = encryptContentServer(insertPaste.content);
+        pasteData.content = encryptedContent.encryptedContent;
+        pasteData.encryptionIv = encryptedContent.iv;
+        pasteData.encryptionSalt = encryptedContent.salt;
+        
+        // Encrypt title if it exists
+        if (insertPaste.title) {
+          const encryptedTitle = encryptContentServer(insertPaste.title);
+          pasteData.title = encryptedTitle.encryptedContent;
+        }
+      } catch (error) {
+        console.error('Failed to encrypt paste:', error);
+        throw new Error('Encryption failed');
+      }
+    }
+    
     const [paste] = await db
       .insert(pastes)
-      .values({
-        ...insertPaste,
-        slug,
-      })
+      .values(pasteData)
       .returning();
     return paste;
   }
