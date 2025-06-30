@@ -46,15 +46,21 @@ export default function PastePage() {
 
     // Check if paste is encrypted
     if (paste.isEncrypted) {
-      // Try to get password from URL hash
-      const urlPassword = getPasswordFromUrl();
-      if (urlPassword) {
-        setPassword(urlPassword);
-        attemptDecryption(urlPassword);
-        // Clear password from URL for security
-        clearPasswordFromUrl();
+      // Server-side encrypted pastes are already decrypted by the server
+      if (paste.encryptionType === 'server') {
+        setDecryptedContent(paste.content);
+        setDecryptedTitle(paste.title || null);
       } else {
-        setShowPasswordInput(true);
+        // Client-side encrypted pastes need password
+        const urlPassword = getPasswordFromUrl();
+        if (urlPassword) {
+          setPassword(urlPassword);
+          attemptDecryption(urlPassword);
+          // Clear password from URL for security
+          clearPasswordFromUrl();
+        } else {
+          setShowPasswordInput(true);
+        }
       }
     } else {
       // Not encrypted, use content directly

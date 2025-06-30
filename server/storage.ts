@@ -137,10 +137,32 @@ export class DatabaseStorage implements IStorage {
       return null; // Invalid edit code or paste doesn't exist/isn't editable
     }
 
+    let finalUpdateData = { ...updateData };
+    
+    // Handle server-side encryption for updates
+    if (existingPaste.isEncrypted && existingPaste.encryptionType === 'server') {
+      try {
+        // Encrypt content if provided
+        if (updateData.content) {
+          const encryptedContent = encryptContentServer(updateData.content);
+          finalUpdateData.content = encryptedContent.encryptedContent;
+        }
+        
+        // Encrypt title if provided
+        if (updateData.title) {
+          const encryptedTitle = encryptContentServer(updateData.title);
+          finalUpdateData.title = encryptedTitle.encryptedContent;
+        }
+      } catch (error) {
+        console.error('Failed to encrypt updated paste:', error);
+        throw new Error('Encryption failed during update');
+      }
+    }
+
     const [updatedPaste] = await db
       .update(pastes)
       .set({
-        ...updateData,
+        ...finalUpdateData,
         updatedAt: new Date(),
       })
       .where(eq(pastes.slug, slug))

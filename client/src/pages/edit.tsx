@@ -65,12 +65,20 @@ export default function EditPage() {
   useEffect(() => {
     if (paste) {
       if (paste.isEncrypted) {
-        setNeedsDecryption(true);
-        // Try to get password from URL first
-        const urlPassword = getPasswordFromUrl();
-        if (urlPassword) {
-          setDecryptionPassword(urlPassword);
-          handleDecryption(urlPassword);
+        // Server-side encrypted pastes are already decrypted by the server
+        if (paste.encryptionType === 'server') {
+          setTitle(paste.title || "");
+          setContent(paste.content);
+          setIsDecrypted(true);
+          setNeedsDecryption(false);
+        } else {
+          // Client-side encrypted pastes need password
+          setNeedsDecryption(true);
+          const urlPassword = getPasswordFromUrl();
+          if (urlPassword) {
+            setDecryptionPassword(urlPassword);
+            handleDecryption(urlPassword);
+          }
         }
       } else {
         setTitle(paste.title || "");
@@ -164,8 +172,8 @@ export default function EditPage() {
     let finalTitle = title.trim() || undefined;
     let finalContent = content.trim();
 
-    // If this is an encrypted paste, re-encrypt the content
-    if (paste?.isEncrypted && decryptionPassword) {
+    // If this is a client-encrypted paste, re-encrypt the content
+    if (paste?.isEncrypted && paste?.encryptionType === 'client' && decryptionPassword) {
       try {
         if (finalTitle) {
           const encryptedTitle = encryptContent(finalTitle, decryptionPassword);
@@ -183,6 +191,7 @@ export default function EditPage() {
         return;
       }
     }
+    // Server-encrypted pastes don't need client-side re-encryption
 
     updatePasteMutation.mutate({
       title: finalTitle,
