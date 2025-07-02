@@ -319,3 +319,42 @@
 .mdx-content hr {
   @apply border-0 border-t border-border my-6;
 }
+
+/* SECURITY: Protection against XSS and content injection */
+.mdx-content {
+  /* Prevent content from breaking layout */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+/* Security: Hide potentially dangerous elements */
+.mdx-content script,
+.mdx-content style,
+.mdx-content link[rel="stylesheet"],
+.mdx-content object,
+.mdx-content embed,
+.mdx-content applet {
+  display: none !important;
+}
+
+/* Security: Prevent CSS injection attacks */
+.mdx-content *[style*="javascript:"],
+.mdx-content *[style*="expression("],
+.mdx-content *[style*="@import"],
+.mdx-content *[style*="vbscript:"] {
+  display: none !important;
+}
+
+/* Security: Secure iframe styling */
+.mdx-content iframe {
+  max-width: 100% !important;
+  border: 1px solid hsl(var(--border));
+  border-radius: 4px;
+}
+
+/* Security: Prevent content injection through CSS */
+.mdx-content .markdown-table th,
+.mdx-content .markdown-table td {
+  content: none !important;
+}

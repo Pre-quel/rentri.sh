@@ -3,6 +3,7 @@ import { db } from "./db";
 import { eq, lt } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { encryptContentServer, decryptContentServer } from "./crypto";
+import crypto from "crypto";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -14,6 +15,18 @@ export interface IStorage {
   updatePaste(slug: string, paste: Partial<Paste>, editCode: string): Promise<Paste | null>;
   getAllPastes(): Promise<Paste[]>;
   cleanupExpiredPastes(): Promise<number>;
+}
+
+// Timing-safe string comparison to prevent timing attacks
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 export class DatabaseStorage implements IStorage {
@@ -133,7 +146,7 @@ export class DatabaseStorage implements IStorage {
     // First verify the edit code
     const [existingPaste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
     
-    if (!existingPaste || !existingPaste.editCode || existingPaste.editCode !== editCode) {
+    if (!existingPaste || !existingPaste.editCode || !timingSafeEqual(existingPaste.editCode, editCode)) {
       return null; // Invalid edit code or paste doesn't exist/isn't editable
     }
 

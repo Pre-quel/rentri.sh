@@ -9,7 +9,15 @@ interface MDXPreviewProps {
 export default function MDXPreview({ content }: MDXPreviewProps) {
   const compiledContent = useMemo(() => {
     try {
-      return compileMDX(content);
+      const result = compileMDX(content);
+      if (result.success) {
+        // Sanitize the compiled HTML to prevent XSS attacks
+        return {
+          success: true,
+          html: sanitizeHTML(result.html)
+        };
+      }
+      return result;
     } catch (error) {
       return {
         success: false,
@@ -18,8 +26,24 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
     }
   }, [content]);
 
-  const isIframe = useMemo(() => {
-    return detectSingleIframe(content) !== null;
+  const secureIframeContent = useMemo(() => {
+    const iframe = detectSingleIframe(content);
+    if (!iframe) return null;
+    
+    // Extract src from iframe HTML
+    const srcMatch = iframe.match(/src=["']([^"']+)["']/i);
+    if (!srcMatch) return null;
+    
+    const src = srcMatch[1];
+    
+    // Extract dimensions if present
+    const widthMatch = iframe.match(/width=["']?([^"'\s>]+)["']?/i);
+    const heightMatch = iframe.match(/height=["']?([^"'\s>]+)["']?/i);
+    
+    const width = widthMatch?.[1];
+    const height = heightMatch?.[1];
+    
+    return createSecureIframe(src, width, height);
   }, [content]);
 
   if (!content.trim()) {
@@ -52,12 +76,12 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   }
 
   // Special handling for iframe content - render full-width without padding
-  if (isIframe) {
+  if (secureIframeContent) {
     return (
       <div className="min-h-[500px] bg-white dark:bg-gray-800 w-full">
         <div 
           className="w-full h-full"
-          dangerouslySetInnerHTML={{ __html: (compiledContent as any).html }}
+          dangerouslySetInnerHTML={{ __html: secureIframeContent }}
         />
       </div>
     );
