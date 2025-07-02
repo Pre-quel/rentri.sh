@@ -17,7 +17,7 @@ import type { Paste } from "@shared/schema";
 export default function Home() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">(
+  const [activeTab, setActiveTab] = useState<"text" | "preview" | "what" | "how">(
     "text",
   );
   const [title, setTitle] = useState("");
@@ -161,7 +161,7 @@ export default function Home() {
     createPasteMutation.mutate(pasteData);
   };
 
-  const howContent = `# What is Rentri.sh?
+  const whatContent = `# What is Rentri.sh?
 
 **Rentri.sh** is a powerful text sharing platform that combines the best features of popular services like Rentry, Privnote, and CodePen. Whether you need to share code snippets, documentation, or interactive content, Rentri.sh provides a secure and feature-rich environment for all your sharing needs.
 
@@ -220,6 +220,18 @@ Unlike other paste services, Rentri.sh offers:
 - **Professional features** - Version control, PDF export, custom branding
 - **Developer friendly** - Full MDX support for advanced formatting
 - **Privacy focused** - No tracking, no ads, no data mining
+
+> **Experience the next generation of text sharing** - Where security meets functionality, and simplicity meets power.
+`;
+
+  const howContent = `# How to Use Rentri.sh
+
+## Quick Start
+
+1. **Write your content** in the text area using Markdown
+2. **Click Go** to create your paste
+3. **Share the URL** with others
+4. **Edit later** using the edit code (if provided)
 
 ---
 
@@ -300,7 +312,27 @@ Auto-link: https://example.com
 !!! note
     Simple note admonition.
 
-> **Experience the next generation of text sharing** - Where security meets functionality, and simplicity meets power.
+## Horizontal Rules
+
+Use three or more dashes, asterisks, or underscores:
+
+---
+
+## Comments
+
+\`[//]: (This is a comment and won't appear in the output)\`
+
+## Escape Characters
+
+Use backslash to escape: \\*not italic\\* \\~not strikethrough\\~
+
+## Float Clear
+
+After floating images, use \`!;\` to clear floats:
+
+!;
+
+> **Pro tip**: This paste bin replicates all rentry.co markdown features!
 `;
 
   return (
@@ -339,6 +371,17 @@ Auto-link: https://example.com
             </button>
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "what"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("what")}
+              role="tab"
+            >
+              What
+            </button>
+            <button
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "how"
                   ? "border-gray-500 text-gray-900 dark:text-gray-100"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
@@ -360,6 +403,9 @@ Auto-link: https://example.com
 
           {/* Preview Tab */}
           {activeTab === "preview" && <MDXPreview content={content} />}
+
+          {/* What Tab */}
+          {activeTab === "what" && <MDXPreview content={whatContent} />}
 
           {/* How Tab */}
           {activeTab === "how" && <MDXPreview content={howContent} />}
@@ -612,7 +658,7 @@ Auto-link: https://example.com
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
             <button 
               onClick={() => {
-                setActiveTab("how");
+                setActiveTab("what");
                 window.scrollTo(0, 0);
               }}
               className="hover:text-blue-600 cursor-pointer"
