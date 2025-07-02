@@ -425,24 +425,21 @@ export default function PastePage() {
         {/* Footer Links */}
         <div className="mt-8 text-center">
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
-            <a href="#" className="hover:text-blue-600">
-              new
-            </a>
-            <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
+            <a href="/" className="hover:text-blue-600">
               what
             </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
+            <a href="/" className="hover:text-blue-600">
               how
             </a>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
-              langs
-            </a>
-            <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
-              contacts
+            <a 
+              href="https://x.com/gaboxadol" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="hover:text-blue-600"
+            >
+              contact
             </a>
           </div>
           <div className="mt-2 text-xs text-gray-500">

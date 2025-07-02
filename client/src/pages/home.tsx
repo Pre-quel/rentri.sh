@@ -161,9 +161,69 @@ export default function Home() {
     createPasteMutation.mutate(pasteData);
   };
 
-  const howContent = `# Markdown Cheatsheet
+  const howContent = `# What is Rentri.sh?
 
-[TOC]
+**Rentri.sh** is a powerful text sharing platform that combines the best features of popular services like Rentry, Privnote, and CodePen. Whether you need to share code snippets, documentation, or interactive content, Rentri.sh provides a secure and feature-rich environment for all your sharing needs.
+
+## 🚀 Key Features
+
+### 📝 Advanced Markdown Support
+- **Full MDX compatibility** - Write Markdown with JSX components
+- **Rich formatting** - Tables, lists, code blocks, admonitions, and more
+- **Interactive elements** - Embed live demos, widgets, and interactive content
+- **Iframe support** - Seamlessly embed external content and applications
+- **Syntax highlighting** - Beautiful code presentation with multiple language support
+
+### 🔒 Security & Privacy
+- **Client-side encryption** - Your content is encrypted in your browser before upload
+- **Server-side encryption** - Additional protection with server-managed encryption
+- **Edit codes** - Secure paste modification with timing-safe verification
+- **Auto-expiration** - Automatic deletion after specified time periods
+- **View limits** - Control how many times your paste can be accessed
+- **No indexing** - Protected from search engines and crawlers
+
+### 🛠 Advanced Options
+- **Custom URLs** - Create memorable, branded links
+- **Version history** - Track changes and rollback to previous versions
+- **Title support** - Organize your pastes with descriptive titles
+- **PDF export** - Convert your formatted content to PDF documents
+- **Dark/light themes** - Comfortable viewing in any environment
+
+### 🌐 Platform Capabilities
+- **Instant sharing** - Generate shareable links immediately
+- **Real-time preview** - See your formatted content as you type
+- **Cross-platform** - Works on desktop, tablet, and mobile devices
+- **No registration required** - Start sharing instantly without accounts
+- **Collaborative editing** - Share edit codes for team collaboration
+
+## 💡 Perfect For
+
+- **Developers** - Share code snippets, documentation, and live demos
+- **Writers** - Create formatted documents and articles
+- **Teams** - Collaborate on projects with version control
+- **Students** - Share notes, assignments, and research
+- **Content creators** - Build interactive presentations and tutorials
+
+## 🔧 How It Works
+
+1. **Create** - Write your content using our powerful Markdown editor
+2. **Customize** - Set encryption, expiration, and access controls
+3. **Share** - Get an instant link to share with anyone
+4. **Edit** - Use edit codes to modify content later
+5. **Track** - Monitor versions and changes over time
+
+## 🌟 Why Choose Rentri.sh?
+
+Unlike other paste services, Rentri.sh offers:
+- **Zero knowledge encryption** - We never see your unencrypted content
+- **Rich media support** - Beyond text, embed interactive elements
+- **Professional features** - Version control, PDF export, custom branding
+- **Developer friendly** - Full MDX support for advanced formatting
+- **Privacy focused** - No tracking, no ads, no data mining
+
+---
+
+# Markdown Cheatsheet
 
 ## Basic Text Formatting
 
@@ -179,22 +239,6 @@ export default function Home() {
 %#FF5733% This is custom hex color %%
 
 Use: \`%color% text %%\` or \`%#hexcode% text %%\`
-
-## Underlined Text
-
-!~ Simple underlined text ~!
-!~red; Colored underlined text ~!
-!~green;double; Double underlined ~!
-!~blue;default;line-through; Strike + underline ~!
-
-## Text Alignment
-
--> Centered text <-
--> Right-aligned text ->
-
-## Spoilers
-
-!>This is a spoiler< - hover to reveal!
 
 ## Lists and Checkboxes
 
@@ -242,15 +286,6 @@ Auto-link: https://example.com
 > Single quote
 >> Nested quote
 
-## Headings with Alignment
-
-# -> Centered Heading <-
-## -> Right-aligned Heading ->
-
-## Table of Contents
-
-Use \`[TOC]\` for full TOC, \`[TOC2]\` from h2, \`[TOC3]\` from h3, etc.
-
 ## Admonitions
 
 !!! info Information Box
@@ -265,27 +300,7 @@ Use \`[TOC]\` for full TOC, \`[TOC2]\` from h2, \`[TOC3]\` from h3, etc.
 !!! note
     Simple note admonition.
 
-## Horizontal Rules
-
-Use three or more dashes, asterisks, or underscores:
-
----
-
-## Comments
-
-\`[//]: (This is a comment and won't appear in the output)\`
-
-## Escape Characters
-
-Use backslash to escape: \\*not italic\\* \\~not strikethrough\\~
-
-## Float Clear
-
-After floating images, use \`!;\` to clear floats:
-
-!;
-
-> **Pro tip**: This paste bin replicates all rentry.co markdown features!
+> **Experience the next generation of text sharing** - Where security meets functionality, and simplicity meets power.
 `;
 
   return (
@@ -595,24 +610,33 @@ After floating images, use \`!;\` to clear floats:
         {/* Footer Links */}
         <div className="mt-8 text-center">
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
-            <a href="#" className="hover:text-blue-600">
-              new
-            </a>
-            <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
+            <button 
+              onClick={() => {
+                setActiveTab("how");
+                window.scrollTo(0, 0);
+              }}
+              className="hover:text-blue-600 cursor-pointer"
+            >
               what
-            </a>
+            </button>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
+            <button 
+              onClick={() => {
+                setActiveTab("how");
+                window.scrollTo(0, 0);
+              }}
+              className="hover:text-blue-600 cursor-pointer"
+            >
               how
-            </a>
+            </button>
             <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
-              langs
-            </a>
-            <span className="text-gray-400">•</span>
-            <a href="#" className="hover:text-blue-600">
-              contacts
+            <a 
+              href="https://x.com/gaboxadol" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="hover:text-blue-600"
+            >
+              contact
             </a>
           </div>
           <div className="mt-2 text-xs text-gray-500">
