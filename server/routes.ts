@@ -98,7 +98,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       
-      const updatedPaste = await storage.updatePaste(slug, updateData, editCode);
+      const updatedPaste = await storage.updatePaste(slug, updateData, editCode, "Content updated via editor");
       
       if (!updatedPaste) {
         res.status(500).json({ message: "Failed to update paste" });

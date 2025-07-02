@@ -19,7 +19,7 @@ export default function EditPage() {
   const { slug } = useParams<{ slug: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<"text" | "preview">("text");
+  const [activeTab, setActiveTab] = useState<"text" | "preview" | "history">("text");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [editCode, setEditCode] = useState("");
@@ -360,6 +360,18 @@ export default function EditPage() {
             >
               Preview
             </button>
+            <button
+              className={`py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1 ${
+                activeTab === "history"
+                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              }`}
+              onClick={() => setActiveTab("history")}
+              role="tab"
+            >
+              <History className="h-4 w-4" />
+              History
+            </button>
           </nav>
         </div>
 
@@ -373,7 +385,7 @@ export default function EditPage() {
         )}
 
         {/* Content Area */}
-        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]">
+        <div className={`${activeTab === "history" ? "bg-transparent" : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700"} min-h-[500px]`}>
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
             <Editor content={content} onChange={setContent} />
@@ -381,6 +393,26 @@ export default function EditPage() {
 
           {/* Preview Tab */}
           {activeTab === "preview" && <MDXPreview content={content} />}
+
+          {/* History Tab */}
+          {activeTab === "history" && isAuthorized && (
+            <VersionHistory
+              slug={slug!}
+              editCode={editCode}
+              currentVersion={paste?.versionCount}
+              onVersionRollback={() => {
+                // Refresh the paste data after rollback
+                queryClient.invalidateQueries({ queryKey: [`/api/pastes/${slug}`] });
+                setActiveTab("text"); // Switch back to text tab after rollback
+                toast({
+                  title: "Paste Updated",
+                  description: "The page will reload with the rolled-back content.",
+                });
+                // Reload the page to show the rolled-back content
+                setTimeout(() => window.location.reload(), 1000);
+              }}
+            />
+          )}
         </div>
 
         {/* Bottom Actions */}

@@ -208,16 +208,48 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
+    // Increment version count and update paste
+    const newVersionNumber = existingPaste.versionCount + 1;
+    
     const [updatedPaste] = await db
       .update(pastes)
       .set({
         ...finalUpdateData,
+        versionCount: newVersionNumber,
         updatedAt: new Date(),
       })
       .where(eq(pastes.slug, slug))
       .returning();
-    
-    return updatedPaste;
+
+    if (!updatedPaste) {
+      return null;
+    }
+
+    // Create a new version entry
+    const versionData = {
+      pasteId: updatedPaste.id,
+      versionNumber: newVersionNumber,
+      title: finalUpdateData.title || existingPaste.title,
+      content: finalUpdateData.content || existingPaste.content,
+      isEncrypted: existingPaste.isEncrypted,
+      encryptionType: existingPaste.encryptionType,
+      encryptionIv: finalUpdateData.encryptionIv || existingPaste.encryptionIv,
+      encryptionSalt: finalUpdateData.encryptionSalt || existingPaste.encryptionSalt,
+      changeDescription: changeDescription || "Content updated"
+    };
+
+    const [newVersion] = await db
+      .insert(pasteVersions)
+      .values(versionData)
+      .returning();
+
+    // Update paste with new current version ID
+    await db
+      .update(pastes)
+      .set({ currentVersionId: newVersion.id })
+      .where(eq(pastes.id, updatedPaste.id));
+
+    return { ...updatedPaste, currentVersionId: newVersion.id };
   }
 
   async getAllPastes(): Promise<Paste[]> {
