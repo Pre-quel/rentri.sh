@@ -1,6 +1,10 @@
-import { users, pastes, type User, type InsertUser, type Paste, type InsertPaste } from "@shared/schema";
+import { 
+  users, pastes, pasteVersions, 
+  type User, type InsertUser, type Paste, type InsertPaste,
+  type PasteVersion, type InsertPasteVersion 
+} from "@shared/schema";
 import { db } from "./db";
-import { eq, lt } from "drizzle-orm";
+import { eq, lt, desc, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { encryptContentServer, decryptContentServer } from "./crypto";
 import crypto from "crypto";
@@ -12,9 +16,15 @@ export interface IStorage {
   
   getPaste(slug: string): Promise<Paste | undefined>;
   createPaste(paste: InsertPaste): Promise<Paste>;
-  updatePaste(slug: string, paste: Partial<Paste>, editCode: string): Promise<Paste | null>;
+  updatePaste(slug: string, paste: Partial<Paste>, editCode: string, changeDescription?: string): Promise<Paste | null>;
   getAllPastes(): Promise<Paste[]>;
   cleanupExpiredPastes(): Promise<number>;
+  
+  // Version management
+  getPasteVersions(slug: string, editCode: string): Promise<PasteVersion[]>;
+  getPasteVersion(slug: string, versionNumber: number, editCode: string): Promise<PasteVersion | null>;
+  rollbackPasteToVersion(slug: string, versionNumber: number, editCode: string, changeDescription?: string): Promise<Paste | null>;
+  createPasteVersion(pasteId: number, versionData: Omit<InsertPasteVersion, 'pasteId'>): Promise<PasteVersion>;
 }
 
 // Timing-safe string comparison to prevent timing attacks
@@ -113,7 +123,7 @@ export class DatabaseStorage implements IStorage {
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {
     const slug = insertPaste.slug || nanoid(8);
     
-    let pasteData = { ...insertPaste, slug };
+    let pasteData = { ...insertPaste, slug, versionCount: 1 };
     
     // Handle server-side encryption
     if (insertPaste.isEncrypted && insertPaste.encryptionType === 'server') {
@@ -135,14 +145,40 @@ export class DatabaseStorage implements IStorage {
       }
     }
     
+    // Create paste and initial version in a transaction
     const [paste] = await db
       .insert(pastes)
       .values(pasteData)
       .returning();
-    return paste;
+
+    // Create the initial version (version 1)
+    const versionData = {
+      pasteId: paste.id,
+      versionNumber: 1,
+      title: pasteData.title,
+      content: pasteData.content,
+      isEncrypted: pasteData.isEncrypted,
+      encryptionType: pasteData.encryptionType,
+      encryptionIv: pasteData.encryptionIv,
+      encryptionSalt: pasteData.encryptionSalt,
+      changeDescription: "Initial version"
+    };
+
+    const [version] = await db
+      .insert(pasteVersions)
+      .values(versionData)
+      .returning();
+
+    // Update paste with current version ID
+    await db
+      .update(pastes)
+      .set({ currentVersionId: version.id })
+      .where(eq(pastes.id, paste.id));
+
+    return { ...paste, currentVersionId: version.id };
   }
 
-  async updatePaste(slug: string, updateData: Partial<Paste>, editCode: string): Promise<Paste | null> {
+  async updatePaste(slug: string, updateData: Partial<Paste>, editCode: string, changeDescription?: string): Promise<Paste | null> {
     // First verify the edit code
     const [existingPaste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
     
@@ -193,6 +229,199 @@ export class DatabaseStorage implements IStorage {
     const result = await db.delete(pastes)
       .where(lt(pastes.expiresAt, now));
     return result.rowCount || 0;
+  }
+
+  // Version management methods
+  async getPasteVersions(slug: string, editCode: string): Promise<PasteVersion[]> {
+    // First verify edit code and get paste
+    const [paste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
+    
+    if (!paste || !paste.editCode || !timingSafeEqual(paste.editCode, editCode)) {
+      return [];
+    }
+
+    // Get all versions for this paste
+    const versions = await db
+      .select()
+      .from(pasteVersions)
+      .where(eq(pasteVersions.pasteId, paste.id))
+      .orderBy(desc(pasteVersions.versionNumber));
+
+    // Decrypt server-encrypted versions if needed
+    return versions.map(version => {
+      if (version.isEncrypted && version.encryptionType === 'server') {
+        try {
+          const decryptedContent = decryptContentServer({
+            encryptedContent: version.content,
+            iv: version.encryptionIv!,
+            salt: version.encryptionSalt!
+          });
+
+          let decryptedTitle = version.title;
+          if (version.title) {
+            decryptedTitle = decryptContentServer({
+              encryptedContent: version.title,
+              iv: version.encryptionIv!,
+              salt: version.encryptionSalt!
+            }) || version.title;
+          }
+
+          return {
+            ...version,
+            content: decryptedContent || version.content,
+            title: decryptedTitle
+          };
+        } catch (error) {
+          console.error('Failed to decrypt version:', error);
+          return version;
+        }
+      }
+      return version;
+    });
+  }
+
+  async getPasteVersion(slug: string, versionNumber: number, editCode: string): Promise<PasteVersion | null> {
+    // First verify edit code and get paste
+    const [paste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
+    
+    if (!paste || !paste.editCode || !timingSafeEqual(paste.editCode, editCode)) {
+      return null;
+    }
+
+    // Get specific version
+    const [version] = await db
+      .select()
+      .from(pasteVersions)
+      .where(and(
+        eq(pasteVersions.pasteId, paste.id),
+        eq(pasteVersions.versionNumber, versionNumber)
+      ));
+
+    if (!version) {
+      return null;
+    }
+
+    // Decrypt if needed
+    if (version.isEncrypted && version.encryptionType === 'server') {
+      try {
+        const decryptedContent = decryptContentServer({
+          encryptedContent: version.content,
+          iv: version.encryptionIv!,
+          salt: version.encryptionSalt!
+        });
+
+        let decryptedTitle = version.title;
+        if (version.title) {
+          decryptedTitle = decryptContentServer({
+            encryptedContent: version.title,
+            iv: version.encryptionIv!,
+            salt: version.encryptionSalt!
+          }) || version.title;
+        }
+
+        return {
+          ...version,
+          content: decryptedContent || version.content,
+          title: decryptedTitle
+        };
+      } catch (error) {
+        console.error('Failed to decrypt version:', error);
+      }
+    }
+
+    return version;
+  }
+
+  async rollbackPasteToVersion(slug: string, versionNumber: number, editCode: string, changeDescription?: string): Promise<Paste | null> {
+    // Get the version to rollback to
+    const version = await this.getPasteVersion(slug, versionNumber, editCode);
+    if (!version) {
+      return null;
+    }
+
+    // Get current paste
+    const [currentPaste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
+    if (!currentPaste) {
+      return null;
+    }
+
+    // Create new version with rollback content
+    const newVersionNumber = currentPaste.versionCount + 1;
+    
+    let rollbackContent = version.content;
+    let rollbackTitle = version.title;
+    let encryptionIv = version.encryptionIv;
+    let encryptionSalt = version.encryptionSalt;
+
+    // Re-encrypt if the paste uses server-side encryption
+    if (currentPaste.isEncrypted && currentPaste.encryptionType === 'server') {
+      try {
+        const encryptedContent = encryptContentServer(version.content);
+        rollbackContent = encryptedContent.encryptedContent;
+        encryptionIv = encryptedContent.iv;
+        encryptionSalt = encryptedContent.salt;
+
+        if (version.title) {
+          const encryptedTitle = encryptContentServer(version.title);
+          rollbackTitle = encryptedTitle.encryptedContent;
+        }
+      } catch (error) {
+        console.error('Failed to encrypt rollback content:', error);
+        return null;
+      }
+    }
+
+    // Update paste with rollback content
+    const [updatedPaste] = await db
+      .update(pastes)
+      .set({
+        title: rollbackTitle,
+        content: rollbackContent,
+        encryptionIv,
+        encryptionSalt,
+        versionCount: newVersionNumber,
+        updatedAt: new Date(),
+      })
+      .where(eq(pastes.slug, slug))
+      .returning();
+
+    if (!updatedPaste) {
+      return null;
+    }
+
+    // Create version entry for the rollback
+    const rollbackVersionData = {
+      pasteId: updatedPaste.id,
+      versionNumber: newVersionNumber,
+      title: rollbackTitle,
+      content: rollbackContent,
+      isEncrypted: currentPaste.isEncrypted,
+      encryptionType: currentPaste.encryptionType,
+      encryptionIv,
+      encryptionSalt,
+      changeDescription: changeDescription || `Rolled back to version ${versionNumber}`
+    };
+
+    const [newVersion] = await db
+      .insert(pasteVersions)
+      .values(rollbackVersionData)
+      .returning();
+
+    // Update current version ID
+    await db
+      .update(pastes)
+      .set({ currentVersionId: newVersion.id })
+      .where(eq(pastes.id, updatedPaste.id));
+
+    return { ...updatedPaste, currentVersionId: newVersion.id };
+  }
+
+  async createPasteVersion(pasteId: number, versionData: Omit<InsertPasteVersion, 'pasteId'>): Promise<PasteVersion> {
+    const [version] = await db
+      .insert(pasteVersions)
+      .values({ ...versionData, pasteId })
+      .returning();
+    return version;
   }
 }
 
