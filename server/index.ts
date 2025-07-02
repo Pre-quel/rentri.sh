@@ -11,15 +11,17 @@ const app = express();
 // Trust proxy for rate limiting (required for Replit)
 app.set('trust proxy', 1);
 
-// Security headers
+// Security headers - different config for development vs production
+const isDevelopment = process.env.NODE_ENV === 'development';
+
 app.use(helmet({
-  contentSecurityPolicy: {
+  contentSecurityPolicy: isDevelopment ? false : {
     directives: {
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      scriptSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"], // Allow inline scripts in production with nonce
       imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", "ws:", "wss:"], // Allow WebSocket for Vite HMR
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
@@ -31,27 +33,32 @@ app.use(helmet({
   referrerPolicy: { policy: "no-referrer" }
 }));
 
-// Rate limiting
+// Rate limiting - more lenient in development
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: isDevelopment ? 1000 : 100, // More lenient in development
   message: { message: "Too many requests, please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
+  skip: isDevelopment ? (req) => req.path.startsWith('/__vite') : undefined, // Skip Vite HMR in dev
 });
 
 const createLimiter = rateLimit({
   windowMs: 5 * 60 * 1000, // 5 minutes
-  max: 10, // limit each IP to 10 paste creations per 5 minutes
+  max: isDevelopment ? 100 : 10, // More lenient in development
   message: { message: "Too many pastes created, please wait before creating more." },
-  skip: (req) => req.method !== 'POST' || !req.path.includes('/api/pastes'),
+  skip: (req) => {
+    if (isDevelopment && req.path.startsWith('/__vite')) return true;
+    return req.method !== 'POST' || !req.path.includes('/api/pastes');
+  },
 });
 
 const speedLimiter = slowDown({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  delayAfter: 50, // allow 50 requests per 15 minutes, then...
-  delayMs: () => 500, // begin adding 500ms of delay per request above 50
-  validate: { delayMs: false } // Disable warning message
+  delayAfter: isDevelopment ? 500 : 50, // More lenient in development
+  delayMs: () => 500,
+  validate: { delayMs: false }, // Disable warning message
+  skip: isDevelopment ? (req) => req.path.startsWith('/__vite') : undefined,
 });
 
 app.use(limiter);

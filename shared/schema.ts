@@ -34,25 +34,58 @@ export const insertPasteSchema = createInsertSchema(pastes).pick({
   expiresAt: true,
   maxViews: true,
 }).extend({
-  title: z.string().optional(),
-  content: z.string().min(1, "Content is required"),
-  slug: z.string().min(4, "Custom URL must be at least 4 characters").optional(),
-  editCode: z.string().min(4, "Edit code must be at least 4 characters").optional(),
+  title: z.string()
+    .max(200, "Title cannot exceed 200 characters")
+    .refine(val => !val || !/[<>'"&]/.test(val), "Title contains invalid characters")
+    .optional(),
+  content: z.string()
+    .min(1, "Content is required")
+    .max(1024 * 1024, "Content cannot exceed 1MB"), // 1MB limit
+  slug: z.string()
+    .min(4, "Custom URL must be at least 4 characters")
+    .max(50, "Custom URL cannot exceed 50 characters")
+    .regex(/^[\w-]+$/, "Custom URL can only contain letters, numbers, hyphens, and underscores")
+    .optional(),
+  editCode: z.string()
+    .min(4, "Edit code must be at least 4 characters")
+    .max(100, "Edit code cannot exceed 100 characters")
+    .regex(/^[\w-]+$/, "Edit code can only contain letters, numbers, hyphens, and underscores")
+    .optional(),
   isEncrypted: z.boolean().default(false).optional(),
   encryptionType: z.enum(["client", "server"]).optional(),
-  encryptionIv: z.string().optional(),
-  encryptionSalt: z.string().optional(),
-  expiresAt: z.string().transform((val) => val ? new Date(val) : undefined).optional(),
-  maxViews: z.number().positive().optional(),
+  encryptionIv: z.string()
+    .max(100, "Encryption IV too long")
+    .regex(/^[A-Za-z0-9+/=]*$/, "Invalid encryption IV format")
+    .optional(),
+  encryptionSalt: z.string()
+    .max(100, "Encryption salt too long") 
+    .regex(/^[A-Za-z0-9+/=]*$/, "Invalid encryption salt format")
+    .optional(),
+  expiresAt: z.string()
+    .refine(val => !val || !isNaN(new Date(val).getTime()), "Invalid expiration date")
+    .transform((val) => val ? new Date(val) : undefined)
+    .optional(),
+  maxViews: z.number()
+    .positive("Max views must be positive")
+    .max(1000000, "Max views cannot exceed 1,000,000")
+    .optional(),
 });
 
 export const updatePasteSchema = createInsertSchema(pastes).pick({
   title: true,
   content: true,
 }).extend({
-  title: z.string().optional(),
-  content: z.string().min(1, "Content is required"),
-  editCode: z.string().min(4, "Edit code is required"),
+  title: z.string()
+    .max(200, "Title cannot exceed 200 characters")
+    .refine(val => !val || !/[<>'"&]/.test(val), "Title contains invalid characters")
+    .optional(),
+  content: z.string()
+    .min(1, "Content is required")
+    .max(1024 * 1024, "Content cannot exceed 1MB"), // 1MB limit
+  editCode: z.string()
+    .min(4, "Edit code is required")
+    .max(100, "Edit code cannot exceed 100 characters")
+    .regex(/^[\w-]+$/, "Edit code can only contain letters, numbers, hyphens, and underscores"),
 });
 
 export type InsertPaste = z.infer<typeof insertPasteSchema>;

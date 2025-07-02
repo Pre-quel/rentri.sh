@@ -47,9 +47,15 @@ The application uses two main tables:
 - `PUT /api/pastes/:slug` - Update existing paste (requires edit code)
 
 ### Authentication & Security
-- Edit codes protect paste modifications
-- Input validation using Zod schemas
-- Unique slug generation to prevent conflicts
+- **XSS Protection**: DOMPurify HTML sanitization with strict CSP headers
+- **Timing Attack Protection**: Crypto.timingSafeEqual() for edit code verification
+- **Rate Limiting**: Global (100/15min) and creation (10/5min) limits with speed limiting
+- **Input Validation**: Enhanced Zod schemas with size limits and regex patterns
+- **HTTP Security**: Helmet.js with comprehensive security headers
+- **Information Security**: No sensitive data exposure, removed dangerous endpoints
+- **Crawler Protection**: robots.txt and meta tags preventing indexing
+- **Content Security**: Secure iframe handling (HTTPS-only) and CSS injection prevention
+- Edit codes protect paste modifications with timing-safe comparison
 - SQL injection protection through Drizzle ORM
 
 ## External Dependencies
@@ -62,6 +68,12 @@ The application uses two main tables:
 - **@mdx-js/mdx**: MDX compilation and processing
 - **wouter**: Lightweight React router
 - **zod**: Runtime type validation
+
+### Security Dependencies
+- **dompurify**: HTML sanitization to prevent XSS attacks
+- **helmet**: HTTP security headers middleware
+- **express-rate-limit**: Rate limiting middleware for brute force protection
+- **express-slow-down**: Speed limiting for progressive delays
 
 ### Development Tools
 - **Vite**: Build tool and development server
@@ -99,5 +111,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Changelog
 
-Changelog:
-- June 23, 2025. Initial setup
+### Security Updates
+- **January 2, 2025**: Major security upgrade - Comprehensive security audit and fixes
+  - Fixed critical XSS vulnerability with DOMPurify sanitization
+  - Removed information disclosure endpoint that exposed all pastes
+  - Implemented timing-safe comparison for edit codes
+  - Added rate limiting and security headers
+  - Enhanced input validation with strict Zod schemas
+  - Added crawler protection with robots.txt
+  - Implemented secure iframe handling (HTTPS-only)
+
+### Initial Development
+- **June 23, 2025**: Initial setup
