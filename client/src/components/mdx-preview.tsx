@@ -51,12 +51,12 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   }
 
   // Special handling for iframe content - render full-width without padding
-  if (secureIframeContent) {
+  if (isIframe) {
     return (
       <div className="min-h-[500px] bg-white dark:bg-gray-800 w-full">
         <div 
           className="w-full h-full"
-          dangerouslySetInnerHTML={{ __html: secureIframeContent }}
+          dangerouslySetInnerHTML={{ __html: (compiledContent as any).html }}
         />
       </div>
     );
