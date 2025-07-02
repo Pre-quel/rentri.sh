@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { compileMDX, detectSingleIframe } from "@/lib/mdx";
+import { sanitizeHTML, createSecureIframe } from "@/lib/sanitizer";
 
 interface MDXPreviewProps {
   content: string;

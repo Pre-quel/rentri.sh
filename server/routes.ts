@@ -3,6 +3,34 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertPasteSchema, updatePasteSchema } from "@shared/schema";
 import { z } from "zod";
+import crypto from "crypto";
+
+// Timing-safe string comparison to prevent timing attacks
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+// Input sanitization helper
+function sanitizeInput(input: string): string {
+  // Remove potentially dangerous characters
+  return input.replace(/[<>'"&]/g, (match) => {
+    const replacements: Record<string, string> = {
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#x27;',
+      '&': '&amp;'
+    };
+    return replacements[match] || match;
+  });
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new paste
@@ -10,8 +38,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertPasteSchema.parse(req.body);
       
+      // Sanitize title if provided
+      if (validatedData.title) {
+        validatedData.title = sanitizeInput(validatedData.title);
+      }
+      
       // Check if custom slug already exists
       if (validatedData.slug) {
+        // Sanitize slug to prevent injection
+        validatedData.slug = validatedData.slug.replace(/[^\w-]/g, '');
+        
         const existingPaste = await storage.getPaste(validatedData.slug);
         if (existingPaste) {
           res.status(400).json({ message: "Custom URL already exists. Please choose a different one." });
@@ -20,35 +56,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const paste = await storage.createPaste(validatedData);
-      res.json(paste);
+      
+      // Remove sensitive information from response
+      const { editCode, ...safeResponse } = paste;
+      res.json({
+        ...safeResponse,
+        hasEditCode: !!editCode
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid request data", errors: error.errors });
       } else {
+        console.error('Error creating paste:', error);
         res.status(500).json({ message: "Internal server error" });
       }
     }
   });
 
-  // Update an existing paste
+  // Update an existing paste - requires timing-safe edit code verification
   app.put("/api/pastes/:slug", async (req, res) => {
     try {
       const { slug } = req.params;
       const validatedData = updatePasteSchema.parse(req.body);
       const { editCode, ...updateData } = validatedData;
       
-      const updatedPaste = await storage.updatePaste(slug, updateData, editCode);
+      // Sanitize title if provided
+      if (updateData.title) {
+        updateData.title = sanitizeInput(updateData.title);
+      }
       
-      if (!updatedPaste) {
-        res.status(403).json({ message: "Invalid edit code or paste not found" });
+      // Get paste first to perform timing-safe edit code verification
+      const existingPaste = await storage.getPaste(slug);
+      if (!existingPaste) {
+        res.status(404).json({ message: "Paste not found" });
         return;
       }
       
-      res.json(updatedPaste);
+      // Timing-safe edit code verification
+      if (!existingPaste.editCode || !timingSafeEqual(editCode, existingPaste.editCode)) {
+        res.status(403).json({ message: "Invalid edit code" });
+        return;
+      }
+      
+      const updatedPaste = await storage.updatePaste(slug, updateData, editCode);
+      
+      if (!updatedPaste) {
+        res.status(500).json({ message: "Failed to update paste" });
+        return;
+      }
+      
+      // Remove sensitive information from response
+      const { editCode: _, ...safeResponse } = updatedPaste;
+      res.json({
+        ...safeResponse,
+        hasEditCode: !!updatedPaste.editCode
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid request data", errors: error.errors });
       } else {
+        console.error('Error updating paste:', error);
         res.status(500).json({ message: "Internal server error" });
       }
     }
@@ -76,19 +143,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all pastes (for development/testing)
-  app.get("/api/pastes", async (req, res) => {
-    try {
-      const pastes = await storage.getAllPastes();
-      // Don't expose edit codes, but indicate if they exist
-      const pastesWithoutEditCodes = pastes.map(({ editCode, ...paste }) => ({
-        ...paste,
-        hasEditCode: !!editCode
-      }));
-      res.json(pastesWithoutEditCodes);
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
-    }
+  // SECURITY: Removed the GET /api/pastes endpoint to prevent information disclosure
+  // This endpoint was exposing all pastes which violates privacy and security principles
+  
+  // Health check endpoint (no sensitive information)
+  app.get("/api/health", (req, res) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
   const httpServer = createServer(app);
