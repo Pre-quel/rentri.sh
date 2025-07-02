@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { compileMDX, detectSingleIframe } from "@/lib/mdx";
-import { sanitizeHTML, createSecureIframe } from "@/lib/sanitizer";
 
 interface MDXPreviewProps {
   content: string;
@@ -9,15 +8,7 @@ interface MDXPreviewProps {
 export default function MDXPreview({ content }: MDXPreviewProps) {
   const compiledContent = useMemo(() => {
     try {
-      const result = compileMDX(content);
-      if (result.success) {
-        // Sanitize the compiled HTML to prevent XSS attacks
-        return {
-          success: true,
-          html: sanitizeHTML(result.html)
-        };
-      }
-      return result;
+      return compileMDX(content);
     } catch (error) {
       return {
         success: false,
@@ -26,24 +17,8 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
     }
   }, [content]);
 
-  const secureIframeContent = useMemo(() => {
-    const iframe = detectSingleIframe(content);
-    if (!iframe) return null;
-    
-    // Extract src from iframe HTML
-    const srcMatch = iframe.match(/src=["']([^"']+)["']/i);
-    if (!srcMatch) return null;
-    
-    const src = srcMatch[1];
-    
-    // Extract dimensions if present
-    const widthMatch = iframe.match(/width=["']?([^"'\s>]+)["']?/i);
-    const heightMatch = iframe.match(/height=["']?([^"'\s>]+)["']?/i);
-    
-    const width = widthMatch?.[1];
-    const height = heightMatch?.[1];
-    
-    return createSecureIframe(src, width, height);
+  const isIframe = useMemo(() => {
+    return detectSingleIframe(content) !== null;
   }, [content]);
 
   if (!content.trim()) {

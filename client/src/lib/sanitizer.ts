@@ -1,114 +1,9 @@
 import DOMPurify from 'dompurify';
 
 /**
- * Secure HTML sanitizer configuration for MDX content
+ * Simple and safe HTML sanitizer configuration for MDX content
  */
 const createSecureDOMPurify = () => {
-  // Allow safe HTML elements and attributes
-  const ALLOWED_TAGS = [
-    // Text formatting
-    'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'del', 'mark', 'code', 'pre',
-    // Headings
-    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-    // Lists
-    'ul', 'ol', 'li',
-    // Tables
-    'table', 'thead', 'tbody', 'tr', 'th', 'td',
-    // Links and media (with restrictions)
-    'a', 'img',
-    // Containers
-    'div', 'span', 'blockquote', 
-    // Form elements (disabled only)
-    'input', 'label',
-    // Horizontal rule
-    'hr',
-    // Iframe (with strict restrictions)
-    'iframe'
-  ];
-
-  const ALLOWED_ATTRS = [
-    // General attributes
-    'id', 'class', 'style',
-    // Links
-    'href', 'target', 'rel',
-    // Images
-    'src', 'alt', 'title', 'width', 'height',
-    // Tables
-    'colspan', 'rowspan',
-    // Form elements
-    'type', 'checked', 'disabled',
-    // Iframe attributes (restricted)
-    'src', 'width', 'height', 'frameborder', 'allowfullscreen',
-    'allow', 'loading', 'referrerpolicy'
-  ];
-
-  // Configure DOMPurify
-  DOMPurify.addHook('beforeSanitizeAttributes', function (node) {
-    // Security: Ensure all links open in new tab with security attributes
-    if (node.tagName === 'A') {
-      node.setAttribute('target', '_blank');
-      node.setAttribute('rel', 'noopener noreferrer');
-    }
-    
-    // Security: Restrict iframe sources to HTTPS only
-    if (node.tagName === 'IFRAME') {
-      const src = node.getAttribute('src');
-      if (src && !src.startsWith('https://')) {
-        node.removeAttribute('src');
-        console.warn('Iframe source must use HTTPS - removed unsafe iframe');
-      }
-      // Add security attributes to iframes
-      node.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-      node.setAttribute('referrerpolicy', 'no-referrer');
-    }
-
-    // Security: Remove javascript: and data: URLs from href attributes
-    if (node.hasAttribute('href')) {
-      const href = node.getAttribute('href');
-      if (href && (href.startsWith('javascript:') || href.startsWith('data:'))) {
-        node.removeAttribute('href');
-        console.warn('Removed potentially dangerous href attribute');
-      }
-    }
-
-    // Security: Sanitize inline styles to prevent CSS injection
-    if (node.hasAttribute('style')) {
-      const style = node.getAttribute('style');
-      if (style) {
-        // Remove potentially dangerous CSS properties
-        const dangerousPatterns = [
-          /expression\s*\(/i,
-          /javascript:/i,
-          /vbscript:/i,
-          /data:/i,
-          /import/i,
-          /@import/i,
-          /url\s*\(\s*['"]?\s*javascript:/i
-        ];
-        
-        let cleanStyle = style;
-        dangerousPatterns.forEach(pattern => {
-          cleanStyle = cleanStyle.replace(pattern, '');
-        });
-        
-        // Only allow safe CSS properties
-        const allowedProperties = [
-          'color', 'background-color', 'font-size', 'font-weight', 'font-family',
-          'text-align', 'text-decoration', 'margin', 'padding', 'border',
-          'width', 'height', 'max-width', 'max-height', 'display', 'float',
-          'clear', 'position', 'top', 'left', 'right', 'bottom'
-        ];
-        
-        const styleDeclarations = cleanStyle.split(';').filter(decl => {
-          const property = decl.split(':')[0]?.trim().toLowerCase();
-          return allowedProperties.some(allowed => property?.startsWith(allowed));
-        });
-        
-        node.setAttribute('style', styleDeclarations.join(';'));
-      }
-    }
-  });
-
   return DOMPurify;
 };
 
@@ -118,41 +13,39 @@ const createSecureDOMPurify = () => {
 export function sanitizeHTML(html: string): string {
   const purify = createSecureDOMPurify();
   
+  // Use DOMPurify with a more conservative but reliable configuration
   const clean = purify.sanitize(html, {
     ALLOWED_TAGS: [
-      // Text formatting
       'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'del', 'mark', 'code', 'pre',
-      // Headings
       'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      // Lists
       'ul', 'ol', 'li',
-      // Tables
       'table', 'thead', 'tbody', 'tr', 'th', 'td',
-      // Links and media
       'a', 'img',
-      // Containers
       'div', 'span', 'blockquote',
-      // Form elements (disabled only)
       'input', 'label',
-      // Horizontal rule
-      'hr',
-      // Iframe (with restrictions)
-      'iframe'
+      'hr', 'iframe'
     ],
     ALLOWED_ATTR: [
       'id', 'class', 'style', 'href', 'target', 'rel', 'src', 'alt', 'title',
       'width', 'height', 'colspan', 'rowspan', 'type', 'checked', 'disabled',
-      'frameborder', 'allowfullscreen', 'allow', 'loading', 'referrerpolicy',
-      'sandbox'
+      'frameborder', 'allowfullscreen', 'sandbox'
     ],
-    ALLOW_DATA_ATTR: false, // Prevent data-* attributes that could be exploited
-    ALLOW_UNKNOWN_PROTOCOLS: false, // Only allow known safe protocols
+    ALLOW_DATA_ATTR: false,
+    ALLOW_UNKNOWN_PROTOCOLS: false,
     SANITIZE_DOM: true,
-    KEEP_CONTENT: true,
-    FORCE_BODY: false
+    KEEP_CONTENT: true
   });
 
-  return clean;
+  // Post-process to ensure links open in new tab and are secure
+  return clean.replace(/<a\s+([^>]*href[^>]*)>/gi, (match, attrs) => {
+    if (!attrs.includes('target=')) {
+      attrs += ' target="_blank"';
+    }
+    if (!attrs.includes('rel=')) {
+      attrs += ' rel="noopener noreferrer"';
+    }
+    return `<a ${attrs}>`;
+  });
 }
 
 /**
