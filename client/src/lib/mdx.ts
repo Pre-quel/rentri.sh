@@ -75,8 +75,8 @@ function convertMarkdownToHTML(markdown: string): string {
       line = `<h${level} id="${id}">${text}</h${level}>`;
     }
 
-    // Process comments (remove them)
-    if (line.match(/^\[\/\/\]:\s*\(.*\)$/)) {
+    // Process comments (remove them) - handle with or without spaces
+    if (line.match(/^\[\/\/\]:\s*\(.*\)$/) || line.match(/^\[\/\/\]:\s*#.*$/)) {
       continue; // Skip this line
     }
 
@@ -92,6 +92,27 @@ function convertMarkdownToHTML(markdown: string): string {
       line = '<div style="clear: both;"></div>';
     }
 
+    // Process admonitions (callout boxes) - start of admonition
+    const admonitionMatch = line.match(/^!!!\s*(\w+)(?:\s+"([^"]*)")?$/);
+    if (admonitionMatch) {
+      const type = admonitionMatch[1].toLowerCase();
+      const title = admonitionMatch[2] || type.charAt(0).toUpperCase() + type.slice(1);
+      line = `<div class="admonition admonition-${type}"><p class="admonition-title">${title}</p><div class="admonition-content">`;
+      
+      // Process the content lines until we find a line that's not indented
+      i++;
+      while (i < lines.length && (lines[i].startsWith('    ') || lines[i].trim() === '')) {
+        if (lines[i].trim() !== '') {
+          processedLines.push(line);
+          line = lines[i].substring(4); // Remove 4 spaces of indentation
+        }
+        i++;
+      }
+      processedLines.push(line);
+      line = '</div></div>';
+      i--; // Back up one line since we went too far
+    }
+
     processedLines.push(line);
   }
 
@@ -102,11 +123,18 @@ function convertMarkdownToHTML(markdown: string): string {
     html = html.replace(/\[TOC\]/gi, () => generateTOC(headings));
   }
 
+  // Handle escape characters first - preserve backslash escapes
+  const escapeMarkers = '§ESCAPED§';
+  html = html.replace(/\\(.)/g, `${escapeMarkers}$1`);
+
   // Simple text formatting (avoiding complex lookahead/lookbehind)
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
   html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
   html = html.replace(/==([^=]+)==/g, '<mark>$1</mark>');
+
+  // Restore escaped characters
+  html = html.replace(new RegExp(escapeMarkers, 'g'), '');
 
   // Colored text
   html = html.replace(/%(\w+)%\s*([^%]+)\s*%%/g, (match, color, text) => {

@@ -97,6 +97,59 @@
   .tab-inactive {
     @apply text-muted-foreground hover:text-foreground border-b-2 border-transparent hover:border-border transition-colors;
   }
+
+  /* Admonition styles */
+  .admonition {
+    @apply my-4 rounded-lg border p-4;
+  }
+
+  .admonition-title {
+    @apply font-semibold mb-2;
+  }
+
+  .admonition-content {
+    @apply text-sm;
+  }
+
+  .admonition-note {
+    @apply border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950;
+  }
+
+  .admonition-note .admonition-title {
+    @apply text-blue-800 dark:text-blue-200;
+  }
+
+  .admonition-warning {
+    @apply border-yellow-200 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-950;
+  }
+
+  .admonition-warning .admonition-title {
+    @apply text-yellow-800 dark:text-yellow-200;
+  }
+
+  .admonition-tip {
+    @apply border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950;
+  }
+
+  .admonition-tip .admonition-title {
+    @apply text-green-800 dark:text-green-200;
+  }
+
+  .admonition-info {
+    @apply border-cyan-200 bg-cyan-50 dark:border-cyan-800 dark:bg-cyan-950;
+  }
+
+  .admonition-info .admonition-title {
+    @apply text-cyan-800 dark:text-cyan-200;
+  }
+
+  .admonition-danger, .admonition-error {
+    @apply border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950;
+  }
+
+  .admonition-danger .admonition-title, .admonition-error .admonition-title {
+    @apply text-red-800 dark:text-red-200;
+  }
 }
 
 /* MDX Content Styles */
