@@ -155,11 +155,8 @@ function convertMarkdownToHTML(markdown: string): string {
   // Horizontal rules
   html = html.replace(/^(-{3,}|\*{3,}|_{3,})$/gm, '<hr>');
 
-  // Simple lists
-  html = html.replace(/^[-*+]\s+(.+)$/gm, '<li>$1</li>');
-  html = html.replace(/(<li>.*<\/li>)/gm, '<ul>$1</ul>');
-
-  html = html.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
+  // Process lists more carefully
+  html = convertLists(html);
 
   // Checkboxes
   html = html.replace(/^- \[ \]\s+(.+)$/gm, '<label><input type="checkbox" disabled> $1</label>');
@@ -279,6 +276,59 @@ function convertTables(html: string): string {
   return result.join('\n');
 }
 
+function convertLists(html: string): string {
+  const lines = html.split('\n');
+  const result: string[] = [];
+  let i = 0;
+  
+  while (i < lines.length) {
+    const line = lines[i];
+    
+    // Check if this line starts a list
+    const unorderedMatch = line.match(/^[-*+]\s+(.+)$/);
+    const orderedMatch = line.match(/^\d+\.\s+(.+)$/);
+    
+    if (unorderedMatch || orderedMatch) {
+      const [listHtml, endIndex] = processList(lines, i);
+      result.push(listHtml);
+      i = endIndex;
+    } else {
+      result.push(line);
+      i++;
+    }
+  }
+  
+  return result.join('\n');
+}
+
+function processList(lines: string[], startIndex: number): [string, number] {
+  const firstLine = lines[startIndex];
+  const isOrdered = /^\d+\.\s+/.test(firstLine);
+  const listTag = isOrdered ? 'ol' : 'ul';
+  const listItems: string[] = [];
+  let i = startIndex;
+  
+  // Process all consecutive list items
+  while (i < lines.length) {
+    const line = lines[i];
+    const unorderedMatch = line.match(/^[-*+]\s+(.+)$/);
+    const orderedMatch = line.match(/^\d+\.\s+(.+)$/);
+    
+    if (isOrdered && orderedMatch) {
+      listItems.push(`<li>${orderedMatch[1]}</li>`);
+      i++;
+    } else if (!isOrdered && unorderedMatch) {
+      listItems.push(`<li>${unorderedMatch[1]}</li>`);
+      i++;
+    } else {
+      // No longer a list item, exit
+      break;
+    }
+  }
+  
+  return [`<${listTag}>${listItems.join('')}</${listTag}>`, i];
+}
+
 function processTable(lines: string[]): string {
   if (lines.length < 2) return '';
   
@@ -335,46 +385,4 @@ function processTable(lines: string[]): string {
   
   table += '</tbody></table>';
   return table;
-}
-
-function convertLists(html: string): string {
-  const lines = html.split('\n');
-  let result: string[] = [];
-  let i = 0;
-  
-  while (i < lines.length) {
-    const line = lines[i];
-    
-    if (/^(\s*)[-*+]\s/.test(line) || /^(\s*)\d+\.\s/.test(line)) {
-      const [listHtml, nextIndex] = processList(lines, i);
-      result.push(listHtml);
-      i = nextIndex;
-    } else {
-      result.push(line);
-      i++;
-    }
-  }
-  
-  return result.join('\n');
-}
-
-function processList(lines: string[], startIndex: number): [string, number] {
-  const isOrdered = /^\s*\d+\.\s/.test(lines[startIndex]);
-  const tag = isOrdered ? 'ol' : 'ul';
-  let html = `<${tag}>`;
-  let i = startIndex;
-  
-  while (i < lines.length) {
-    const line = lines[i];
-    const match = line.match(/^(\s*)[-*+\d.]\s(.*)/) || line.match(/^(\s*)\d+\.\s(.*)/);
-    
-    if (!match) break;
-    
-    const [, indent, content] = match;
-    html += `<li>${content}</li>`;
-    i++;
-  }
-  
-  html += `</${tag}>`;
-  return [html, i];
 }
