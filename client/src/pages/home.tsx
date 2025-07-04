@@ -332,7 +332,17 @@ After floating images, use \`!;\` to clear floats:
 
 !;
 
-> **Pro tip**: This paste bin replicates all rentry.co markdown features!
+## Embedded Iframes
+
+You can embed external content using iframes:
+
+<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" frameborder="0" allowfullscreen></iframe>
+
+Or embed interactive demos:
+
+<iframe src="https://codesandbox.io/embed/react-new" width="100%" height="500" frameborder="0"></iframe>
+
+> **Pro tip**: This paste bin supports both markdown AND embedded iframe content!
 `;
 
   return (
