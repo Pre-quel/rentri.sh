@@ -336,13 +336,18 @@ After floating images, use \`!;\` to clear floats:
 `;
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+    <div className="min-h-screen bg-background">
+      <Header onCreateNew={() => {
+        setActiveTab("text");
+        setContent("");
+        setTitle("");
+        setCustomUrl("");
+        setEditCode("");
+        setShowMetadata(false);
+        setIsEncrypted(false);
+      }} />
+      
       <main className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Header with Theme Toggle */}
-        <div className="flex justify-between items-center mb-4">
-          <div></div>
-          <ThemeToggle />
-        </div>
 
         {/* Tab Navigation */}
         <div className="mb-4">
@@ -350,8 +355,8 @@ After floating images, use \`!;\` to clear floats:
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "text"
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-secondary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() => setActiveTab("text")}
               role="tab"
@@ -361,8 +366,8 @@ After floating images, use \`!;\` to clear floats:
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "preview"
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-secondary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() => setActiveTab("preview")}
               role="tab"
@@ -372,8 +377,8 @@ After floating images, use \`!;\` to clear floats:
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "what"
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-secondary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() => setActiveTab("what")}
               role="tab"
@@ -383,8 +388,8 @@ After floating images, use \`!;\` to clear floats:
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "how"
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-secondary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() => setActiveTab("how")}
               role="tab"
@@ -395,7 +400,7 @@ After floating images, use \`!;\` to clear floats:
         </div>
 
         {/* Content Area */}
-        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 min-h-[500px]">
+        <div className="bg-card border border-border min-h-[500px]">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
             <Editor content={content} onChange={setContent} />
@@ -421,7 +426,7 @@ After floating images, use \`!;\` to clear floats:
             />
             <label
               htmlFor="encrypt-main"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer"
+              className="text-sm font-medium text-foreground cursor-pointer"
             >
               🔒 Encrypt this paste (secure like rentry.co)
             </label>
@@ -443,12 +448,12 @@ After floating images, use \`!;\` to clear floats:
 
         {/* Metadata Section */}
         {showMetadata && (
-          <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <div className="mt-4 p-4 bg-muted border border-border">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label
                   htmlFor="title"
-                  className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                  className="block text-sm font-medium mb-1 text-foreground"
                 >
                   Title (optional)
                 </label>
@@ -457,13 +462,13 @@ After floating images, use \`!;\` to clear floats:
                   placeholder="Enter title..."
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                  className="bg-background border-border"
                 />
               </div>
               <div>
                 <label
                   htmlFor="custom-url"
-                  className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                  className="block text-sm font-medium mb-1 text-foreground"
                 >
                   Custom URL (optional)
                 </label>
@@ -472,13 +477,13 @@ After floating images, use \`!;\` to clear floats:
                   placeholder="custom-url"
                   value={customUrl}
                   onChange={(e) => setCustomUrl(e.target.value)}
-                  className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                  className="bg-background border-border"
                 />
               </div>
               <div>
                 <label
                   htmlFor="edit-code"
-                  className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                  className="block text-sm font-medium mb-1 text-foreground"
                 >
                   Edit Code (optional)
                 </label>
@@ -488,14 +493,14 @@ After floating images, use \`!;\` to clear floats:
                   value={editCode}
                   onChange={(e) => setEditCode(e.target.value)}
                   type="password"
-                  className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                  className="bg-background border-border"
                 />
               </div>
             </div>
             
             {/* Security Options */}
-            <div className="border-t border-gray-200 dark:border-gray-600 pt-4">
-              <h3 className="text-sm font-medium mb-3 text-gray-700 dark:text-gray-300">Security Options</h3>
+            <div className="border-t border-border pt-4">
+              <h3 className="text-sm font-medium mb-3 text-foreground">Security Options</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Encryption Toggle */}
@@ -507,7 +512,7 @@ After floating images, use \`!;\` to clear floats:
                   />
                   <label
                     htmlFor="encrypt"
-                    className="text-sm font-medium text-gray-700 dark:text-gray-300"
+                    className="text-sm font-medium text-foreground"
                   >
                     Encrypt paste
                   </label>
@@ -516,7 +521,7 @@ After floating images, use \`!;\` to clear floats:
                 {/* Encryption Type Selection */}
                 {isEncrypted && (
                   <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                    <label className="block text-sm font-medium mb-2 text-foreground">
                       Encryption Type
                     </label>
                     <div className="space-y-2">
