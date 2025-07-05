@@ -1,0 +1,15 @@
+/* Minimal CSS for testing */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 0%;
+}
+
+.dark {
+  --background: 0 0% 10%;
+  --foreground: 0 0% 95%;
+}
