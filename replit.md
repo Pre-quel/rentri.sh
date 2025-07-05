@@ -1,4 +1,4 @@
-# Slug.ss - MDX Paste Bin Application
+# Slug.ss / Rentri.sh - MDX Paste Bin Application
 
 ## Overview
 
