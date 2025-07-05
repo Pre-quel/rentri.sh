@@ -93,33 +93,16 @@ The application uses two main tables:
 - Hot module replacement for React components
 - TypeScript compilation in watch mode
 - Database migrations with Drizzle Kit
-- CSS uses @tailwind directives for dynamic compilation
 
-### Production Build (CRITICAL)
-**Important**: Production builds require special handling due to Tailwind CSS timeout issues.
-
-#### The Problem
-- Tailwind CSS directives (@tailwind base, components, utilities) cause timeouts during production builds
-- This results in failed deployments with "SyntaxError: Unexpected token '.'" errors
-
-#### The Solution
-1. Pre-compile production CSS: `npx tailwindcss -i ./client/src/index.css -o ./client/src/production.css --minify`
-2. Use build script: `./build-for-production.sh`
-3. This script:
-   - Swaps development CSS with pre-compiled production CSS
-   - Runs the standard build process
-   - Restores development CSS after build
-
-#### Build Process
-- Client assets built to `dist/public` with Vite
-- Server code bundled to `dist/index.js` with esbuild
+### Production Build
+- Vite builds client assets to `dist/public`
+- esbuild bundles server code to `dist/index.js`
 - Static file serving from Express
-- Pre-compiled CSS ensures no timeouts
+- PostgreSQL connection via environment variables
 
 ### Environment Configuration
 - `DATABASE_URL`: PostgreSQL connection string
 - `NODE_ENV`: Environment detection
-- `PORT`: Dynamic port allocation (process.env.PORT || 5000)
 - Replit-specific configurations for deployment
 
 ## User Preferences
