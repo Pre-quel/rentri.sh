@@ -93,10 +93,10 @@ function convertMarkdownToHTML(markdown: string): string {
     }
 
     // Process admonitions (callout boxes) - start of admonition
-    const admonitionMatch = line.match(/^!!!\s*(\w+)(?:\s+"([^"]*)")?$/);
+    const admonitionMatch = line.match(/^!!!\s*(\w+)(?:\s+"([^"]*)"|\s+(.+?))?$/);
     if (admonitionMatch) {
       const type = admonitionMatch[1].toLowerCase();
-      const title = admonitionMatch[2] || type.charAt(0).toUpperCase() + type.slice(1);
+      const title = admonitionMatch[2] || admonitionMatch[3] || type.charAt(0).toUpperCase() + type.slice(1);
       processedLines.push(`<div class="admonition admonition-${type}"><p class="admonition-title">${title}</p><div class="admonition-content">`);
       
       // Process the content lines until we find a line that's not indented
