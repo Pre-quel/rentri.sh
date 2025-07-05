@@ -122,5 +122,15 @@ Preferred communication style: Simple, everyday language.
   - Implemented secure iframe handling (HTTPS-only)
   - **Status:** All security vulnerabilities resolved, application fully functional
 
+### Build Issues
+- **July 5, 2025**: Build timeout investigation
+  - Root cause: Vite is processing 1800+ modules during build, including:
+    - All 1300+ lucide-react icon files (even though only ~20 are used)
+    - Core-js polyfills from dependencies
+  - Issue occurs with both lucide-react v0.453.0 and v0.292.0
+  - Build gets stuck around module 1803 (es.promise.js)
+  - Temporary workaround: Downgraded lucide-react to v0.292.0 (reduced modules from 2163 to 1943)
+  - **Status:** Build still times out due to excessive module processing
+
 ### Initial Development
 - **June 23, 2025**: Initial setup

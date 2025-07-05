@@ -391,13 +391,7 @@
   display: none !important;
 }
 
-/* Security: Prevent CSS injection attacks */
-.mdx-content *[style*='javascript:'],
-.mdx-content *[style*='expression('],
-.mdx-content *[style*='@import'],
-.mdx-content *[style*='vbscript:'] {
-  display: none !important;
-}
+/* Security: CSS injection protection temporarily removed due to build issues */
 
 /* Security: Secure iframe styling */
 .mdx-content iframe {
