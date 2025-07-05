@@ -318,20 +318,6 @@ Use three or more dashes, asterisks, or underscores:
 
 ---
 
-## Comments
-
-\`[//]: (This is a comment and won't appear in the output)\`
-
-## Escape Characters
-
-Use backslash to escape: \\*not italic\\* \\~not strikethrough\\~
-
-## Float Clear
-
-After floating images, use \`!;\` to clear floats:
-
-!;
-
 ## Embedded Iframes
 
 You can embed external content using iframes:
