@@ -392,10 +392,10 @@
 }
 
 /* Security: Prevent CSS injection attacks */
-.mdx-content *[style*="javascript:"],
-.mdx-content *[style*="expression("],
-.mdx-content *[style*="@import"],
-.mdx-content *[style*="vbscript:"] {
+.mdx-content *[style*='javascript:'],
+.mdx-content *[style*='expression('],
+.mdx-content *[style*='@import'],
+.mdx-content *[style*='vbscript:'] {
   display: none !important;
 }
 
