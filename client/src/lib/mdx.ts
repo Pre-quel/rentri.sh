@@ -97,20 +97,28 @@ function convertMarkdownToHTML(markdown: string): string {
     if (admonitionMatch) {
       const type = admonitionMatch[1].toLowerCase();
       const title = admonitionMatch[2] || type.charAt(0).toUpperCase() + type.slice(1);
-      line = `<div class="admonition admonition-${type}"><p class="admonition-title">${title}</p><div class="admonition-content">`;
+      processedLines.push(`<div class="admonition admonition-${type}"><p class="admonition-title">${title}</p><div class="admonition-content">`);
       
       // Process the content lines until we find a line that's not indented
       i++;
+      const contentLines: string[] = [];
       while (i < lines.length && (lines[i].startsWith('    ') || lines[i].trim() === '')) {
         if (lines[i].trim() !== '') {
-          processedLines.push(line);
-          line = lines[i].substring(4); // Remove 4 spaces of indentation
+          contentLines.push(lines[i].substring(4)); // Remove 4 spaces of indentation
+        } else {
+          contentLines.push(''); // Keep empty lines for proper spacing
         }
         i++;
       }
-      processedLines.push(line);
-      line = '</div></div>';
+      
+      // Add content lines
+      contentLines.forEach(contentLine => {
+        processedLines.push(contentLine);
+      });
+      
+      processedLines.push('</div></div>');
       i--; // Back up one line since we went too far
+      continue; // Skip adding the current line again
     }
 
     processedLines.push(line);
