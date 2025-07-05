@@ -327,13 +327,10 @@ export default function EditPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+    <div className="min-h-screen bg-background">
+      <Header onCreateNew={() => setLocation("/")} />
+      
       <main className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Header with Theme Toggle */}
-        <div className="flex justify-between items-center mb-4">
-          <div></div>
-          <ThemeToggle />
-        </div>
 
         {/* Tab Navigation */}
         <div className="mb-4">
@@ -341,8 +338,8 @@ export default function EditPage() {
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "text"
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-secondary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() => setActiveTab("text")}
               role="tab"
@@ -352,8 +349,8 @@ export default function EditPage() {
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "preview"
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-secondary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() => setActiveTab("preview")}
               role="tab"
@@ -363,8 +360,8 @@ export default function EditPage() {
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1 ${
                 activeTab === "history"
-                  ? "border-gray-500 text-gray-900 dark:text-gray-100"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                  ? "border-secondary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
               onClick={() => setActiveTab("history")}
               role="tab"
@@ -377,15 +374,15 @@ export default function EditPage() {
 
         {/* Encryption Status */}
         {paste?.isEncrypted && (
-          <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
+          <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded">
+            <p className="text-sm text-primary">
               🔒 <strong>Encrypted paste:</strong> Content is decrypted for editing and will be re-encrypted when saved.
             </p>
           </div>
         )}
 
         {/* Content Area */}
-        <div className={`${activeTab === "history" ? "bg-transparent" : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700"} min-h-[500px]`}>
+        <div className={`${activeTab === "history" ? "bg-transparent" : "bg-card border border-border"} min-h-[500px]`}>
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
             <Editor content={content} onChange={setContent} />
@@ -421,17 +418,15 @@ export default function EditPage() {
             onClick={handleUpdate}
             disabled={updatePasteMutation.isPending || !content.trim()}
             variant="outline"
-            className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
           >
             {updatePasteMutation.isPending ? "Updating..." : "Go"}
           </Button>
 
-          <div className="flex space-x-4">
-            <span className="text-sm text-gray-500 py-2">Editing: /{slug}</span>
+          <div className="flex space-x-4 items-center">
+            <span className="text-sm text-muted-foreground py-2">Editing: /{slug}</span>
             <Button
               onClick={() => setLocation(`/${slug}`)}
               variant="outline"
-              className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
             >
               Cancel
             </Button>
@@ -440,25 +435,25 @@ export default function EditPage() {
 
         {/* Footer Links */}
         <div className="mt-8 text-center">
-          <div className="flex justify-center space-x-4 text-sm text-blue-500">
-            <a href="/" className="hover:text-blue-600">
+          <div className="flex justify-center space-x-4 text-sm text-primary">
+            <a href="/" className="hover:text-primary/80">
               what
             </a>
-            <span className="text-gray-400">•</span>
-            <a href="/" className="hover:text-blue-600">
+            <span className="text-muted-foreground">•</span>
+            <a href="/" className="hover:text-primary/80">
               how
             </a>
-            <span className="text-gray-400">•</span>
+            <span className="text-muted-foreground">•</span>
             <a 
               href="https://x.com/gaboxadol" 
               target="_blank" 
               rel="noopener noreferrer" 
-              className="hover:text-blue-600"
+              className="hover:text-primary/80"
             >
               contact
             </a>
           </div>
-          <div className="mt-2 text-xs text-gray-500">
+          <div className="mt-2 text-xs text-muted-foreground">
             Rentri.sh - Markdown Paste Bin
           </div>
         </div>
