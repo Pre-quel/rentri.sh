@@ -177,8 +177,8 @@ function convertMarkdownToHTML(markdown: string): string {
   // Links
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
-  // Blockquotes
-  html = html.replace(/^>\s*(.+)$/gm, '<blockquote>$1</blockquote>');
+  // Process blockquotes (handle multi-line and nested)
+  html = processBlockquotes(html);
 
   // Horizontal rules
   html = html.replace(/^(-{3,}|\*{3,}|_{3,})$/gm, '<hr>');
@@ -304,6 +304,93 @@ function convertTables(html: string): string {
   return result.join('\n');
 }
 
+function processBlockquotes(html: string): string {
+  const lines = html.split('\n');
+  const result: string[] = [];
+  let i = 0;
+  
+  while (i < lines.length) {
+    const line = lines[i];
+    
+    // Check if this line starts a blockquote
+    const blockquoteMatch = line.match(/^(>+)\s*(.*)$/);
+    
+    if (blockquoteMatch) {
+      const [blockquoteHtml, endIndex] = processBlockquoteBlock(lines, i);
+      result.push(blockquoteHtml);
+      i = endIndex;
+    } else {
+      result.push(line);
+      i++;
+    }
+  }
+  
+  return result.join('\n');
+}
+
+function processBlockquoteBlock(lines: string[], startIndex: number): [string, number] {
+  const blockquoteLines: Array<{level: number, content: string}> = [];
+  let i = startIndex;
+  
+  // Collect all consecutive blockquote lines
+  while (i < lines.length) {
+    const line = lines[i];
+    const match = line.match(/^(>+)\s*(.*)$/);
+    
+    if (match) {
+      const level = match[1].length;
+      const content = match[2];
+      blockquoteLines.push({ level, content });
+      i++;
+    } else if (line.trim() === '' && i + 1 < lines.length && lines[i + 1].match(/^>/)) {
+      // Empty line within blockquote
+      blockquoteLines.push({ level: 1, content: '' });
+      i++;
+    } else {
+      break;
+    }
+  }
+  
+  // Build nested blockquotes
+  function buildNestedBlockquotes(lines: Array<{level: number, content: string}>, index: number, currentLevel: number): [string, number] {
+    let html = '<blockquote>';
+    let contentLines: string[] = [];
+    let j = index;
+    
+    while (j < lines.length) {
+      const line = lines[j];
+      
+      if (line.level < currentLevel) {
+        // End this blockquote level
+        break;
+      } else if (line.level === currentLevel) {
+        // Same level, add content
+        contentLines.push(line.content);
+        j++;
+      } else if (line.level > currentLevel) {
+        // Nested blockquote
+        if (contentLines.length > 0) {
+          html += contentLines.join('<br>') + '<br>';
+          contentLines = [];
+        }
+        const [nestedHtml, newIndex] = buildNestedBlockquotes(lines, j, line.level);
+        html += nestedHtml;
+        j = newIndex;
+      }
+    }
+    
+    if (contentLines.length > 0) {
+      html += contentLines.join('<br>');
+    }
+    
+    html += '</blockquote>';
+    return [html, j];
+  }
+  
+  const [blockquoteHtml] = buildNestedBlockquotes(blockquoteLines, 0, 1);
+  return [blockquoteHtml, i];
+}
+
 function convertLists(html: string): string {
   const lines = html.split('\n');
   const result: string[] = [];
@@ -312,9 +399,9 @@ function convertLists(html: string): string {
   while (i < lines.length) {
     const line = lines[i];
     
-    // Check if this line starts a list
-    const unorderedMatch = line.match(/^[-*+]\s+(.+)$/);
-    const orderedMatch = line.match(/^\d+\.\s+(.+)$/);
+    // Check if this line starts a list (with support for indentation)
+    const unorderedMatch = line.match(/^(\s*)[-*+]\s+(.+)$/);
+    const orderedMatch = line.match(/^(\s*)\d+\.\s+(.+)$/);
     
     if (unorderedMatch || orderedMatch) {
       const [listHtml, endIndex] = processList(lines, i);
@@ -330,31 +417,83 @@ function convertLists(html: string): string {
 }
 
 function processList(lines: string[], startIndex: number): [string, number] {
-  const firstLine = lines[startIndex];
-  const isOrdered = /^\d+\.\s+/.test(firstLine);
-  const listTag = isOrdered ? 'ol' : 'ul';
-  const listItems: string[] = [];
+  interface ListItem {
+    indent: number;
+    content: string;
+    type: 'ordered' | 'unordered';
+  }
+  
+  const items: ListItem[] = [];
   let i = startIndex;
   
-  // Process all consecutive list items
+  // Collect all list items
   while (i < lines.length) {
     const line = lines[i];
-    const unorderedMatch = line.match(/^[-*+]\s+(.+)$/);
-    const orderedMatch = line.match(/^\d+\.\s+(.+)$/);
+    const unorderedMatch = line.match(/^(\s*)[-*+]\s+(.+)$/);
+    const orderedMatch = line.match(/^(\s*)\d+\.\s+(.+)$/);
     
-    if (isOrdered && orderedMatch) {
-      listItems.push(`<li>${orderedMatch[1]}</li>`);
+    if (unorderedMatch) {
+      items.push({
+        indent: unorderedMatch[1].length,
+        content: unorderedMatch[2],
+        type: 'unordered'
+      });
       i++;
-    } else if (!isOrdered && unorderedMatch) {
-      listItems.push(`<li>${unorderedMatch[1]}</li>`);
+    } else if (orderedMatch) {
+      items.push({
+        indent: orderedMatch[1].length,
+        content: orderedMatch[2],
+        type: 'ordered'
+      });
       i++;
     } else {
-      // No longer a list item, exit
       break;
     }
   }
   
-  return [`<${listTag}>${listItems.join('')}</${listTag}>`, i];
+  if (items.length === 0) {
+    return ['', i];
+  }
+  
+  // Build nested list structure
+  function buildNestedList(items: ListItem[], index: number, currentIndent: number): [string, number] {
+    const firstItem = items[index];
+    const listTag = firstItem.type === 'ordered' ? 'ol' : 'ul';
+    let html = `<${listTag}>`;
+    let j = index;
+    
+    while (j < items.length) {
+      const item = items[j];
+      
+      if (item.indent < currentIndent) {
+        // Back to previous level
+        break;
+      } else if (item.indent === currentIndent) {
+        // Same level
+        html += `<li>${item.content}`;
+        
+        // Check for nested list
+        if (j + 1 < items.length && items[j + 1].indent > currentIndent) {
+          const [nestedHtml, newIndex] = buildNestedList(items, j + 1, items[j + 1].indent);
+          html += nestedHtml;
+          j = newIndex;
+        } else {
+          j++;
+        }
+        
+        html += '</li>';
+      } else {
+        // Shouldn't happen in well-formed markdown
+        j++;
+      }
+    }
+    
+    html += `</${listTag}>`;
+    return [html, j];
+  }
+  
+  const [listHtml] = buildNestedList(items, 0, items[0].indent);
+  return [listHtml, i];
 }
 
 function processTable(lines: string[]): string {
