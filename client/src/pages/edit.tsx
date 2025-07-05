@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle, History } from "lucide-react";
+import { AlertCircle, History } from "@/lib/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { decryptContent, encryptContent, getPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";

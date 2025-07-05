@@ -10,7 +10,7 @@ import MDXPreview from "@/components/mdx-preview";
 import Editor from "@/components/editor";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "lucide-react";
+import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "@/lib/icons";
 import { exportToPDF } from "@/lib/pdf-export";
 import { detectSingleIframe } from "@/lib/mdx";
 import { decryptContent, getPasswordFromUrl, clearPasswordFromUrl } from "@/lib/crypto";

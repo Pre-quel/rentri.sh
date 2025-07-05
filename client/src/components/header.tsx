@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { FileCode, Plus } from "lucide-react";
+import { FileCode, Plus } from "@/lib/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 interface HeaderProps {

@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDate } from "@/lib/utils";
-import { History, RotateCcw, Eye, Clock, GitBranch, FileText } from "lucide-react";
+import { History, RotateCcw, Eye, Clock, GitBranch, FileText } from "@/lib/icons";
 
 interface PasteVersion {
   id: number;
