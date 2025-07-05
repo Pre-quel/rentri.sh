@@ -299,10 +299,8 @@ export default function PastePage() {
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
       <main className="container mx-auto px-4 py-8 max-w-4xl">
         {/* Header with Theme Toggle */}
-        <div className="flex justify-between items-center mb-4">
-          <div></div>
-          <ThemeToggle />
-        </div>
+        <Header onCreateNew={() => setLocation("/")} />
+
 
         {/* Tab Navigation */}
         <div className="mb-4">
