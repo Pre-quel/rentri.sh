@@ -52,7 +52,13 @@ export default function EditPage() {
         description: `Your paste has been updated.`,
       });
       queryClient.invalidateQueries({ queryKey: [`/api/pastes/${slug}`] });
-      setLocation(`/${updatedPaste.slug}`);
+      
+      // Include password in URL for encrypted pastes
+      let redirectUrl = `/${updatedPaste.slug}`;
+      if (paste?.isEncrypted && paste?.encryptionType === 'client' && decryptionPassword) {
+        redirectUrl += `#${decryptionPassword}`;
+      }
+      setLocation(redirectUrl);
     },
     onError: (error) => {
       toast({
@@ -64,7 +70,7 @@ export default function EditPage() {
   });
 
   useEffect(() => {
-    if (paste) {
+    if (paste && isAuthorized) {
       if (paste.isEncrypted) {
         // Server-side encrypted pastes are already decrypted by the server
         if (paste.encryptionType === 'server') {
@@ -87,7 +93,7 @@ export default function EditPage() {
         setIsDecrypted(true);
       }
     }
-  }, [paste]);
+  }, [paste, isAuthorized]);
 
   const handleDecryption = (password?: string) => {
     if (!paste || !paste.isEncrypted) return;
