@@ -159,9 +159,29 @@ function convertMarkdownToHTML(markdown: string): string {
   // Simple underlined text
   html = html.replace(/!~([^~]+)~!/g, '<span style="text-decoration: underline;">$1</span>');
 
-  // Code blocks
+  // Code blocks with enhanced styling
   html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
-    return `<pre><code class="language-${lang || 'text'}">${code.trim()}</code></pre>`;
+    const language = lang || 'text';
+    const lines = code.trim().split('\n');
+    const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
+    const codeContent = code.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    
+    return `
+      <div class="code-block-wrapper">
+        <div class="code-block-header">
+          <div class="code-block-dots">
+            <span class="dot dot-red"></span>
+            <span class="dot dot-yellow"></span>
+            <span class="dot dot-green"></span>
+          </div>
+          <span class="code-block-language">${language}</span>
+        </div>
+        <div class="code-block-content">
+          <div class="line-numbers">${lineNumbers}</div>
+          <pre><code class="language-${language}">${codeContent}</code></pre>
+        </div>
+      </div>
+    `;
   });
 
   // Inline code
@@ -361,7 +381,7 @@ function processBlockquoteBlock(lines: string[], startIndex: number): [string, n
   
   // Build nested blockquotes
   function buildNestedBlockquotes(lines: Array<{level: number, content: string}>, index: number, currentLevel: number): [string, number] {
-    let html = '<blockquote>';
+    let html = '<blockquote class="custom-blockquote">';
     let contentLines: string[] = [];
     let j = index;
     
@@ -557,12 +577,12 @@ function processTable(lines: string[]): string {
     return trimmed.split('|').slice(1, -1).map(cell => cell.trim());
   });
   
-  // Build HTML table
-  let table = '<table class="markdown-table"><thead><tr>';
+  // Build HTML table with enhanced styling
+  let table = '<div class="table-wrapper"><table class="custom-table"><thead><tr>';
   headers.forEach((header, index) => {
     const align = alignments[index] || 'left';
     const style = align !== 'left' ? ` style="text-align: ${align}"` : '';
-    table += `<th${style}>${header}</th>`;
+    table += `<th${style}>${processInlineMarkdown(header)}</th>`;
   });
   table += '</tr></thead><tbody>';
   
@@ -571,11 +591,11 @@ function processTable(lines: string[]): string {
     row.forEach((cell, index) => {
       const align = alignments[index] || 'left';
       const style = align !== 'left' ? ` style="text-align: ${align}"` : '';
-      table += `<td${style}>${cell || ''}</td>`;
+      table += `<td${style}>${processInlineMarkdown(cell || '')}</td>`;
     });
     table += '</tr>';
   });
   
-  table += '</tbody></table>';
+  table += '</tbody></table></div>';
   return table;
 }

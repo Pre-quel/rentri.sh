@@ -22,6 +22,103 @@ export default function Home() {
   );
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  
+  // Demo content showcasing enhanced markdown styling
+  const demoContent = `# Enhanced Markdown Demo
+
+This paste showcases our beautiful markdown styling!
+
+## Code Blocks
+
+Here's a JavaScript code block with syntax highlighting:
+
+\`\`\`javascript
+// Example React component
+const Button = ({ onClick, children }) => {
+  return (
+    <button 
+      onClick={onClick}
+      className="px-4 py-2 bg-blue-500 text-white rounded"
+    >
+      {children}
+    </button>
+  );
+};
+
+export default Button;
+\`\`\`
+
+And here's some Python:
+
+\`\`\`python
+def fibonacci(n):
+    if n <= 1:
+        return n
+    return fibonacci(n-1) + fibonacci(n-2)
+
+# Calculate the 10th Fibonacci number
+result = fibonacci(10)
+print(f"The 10th Fibonacci number is: {result}")
+\`\`\`
+
+## Blockquotes
+
+> This is a beautifully styled blockquote with a decorative quote symbol.
+> It stands out from the regular text and draws attention.
+
+> And here's a nested blockquote:
+>> This is nested inside another blockquote
+>> with multiple levels of depth
+
+## Tables
+
+| Feature | Description | Status |
+|---------|-------------|--------|
+| **Code Blocks** | Editor-style windows with line numbers | ✅ Complete |
+| **Blockquotes** | Decorative styling with quote marks | ✅ Complete |
+| **Tables** | Enhanced with hover effects | ✅ Complete |
+| **Lists** | Custom bullet points and numbering | ✅ Complete |
+
+## Lists
+
+### Unordered List
+* First item with a custom bullet
+* Second item with **bold text**
+* Third item with *italic text*
+  * Nested item one
+  * Nested item two
+
+### Ordered List
+1. First step in the process
+2. Second step with \`inline code\`
+3. Third step with a [link](https://example.com)
+   1. Sub-step A
+   2. Sub-step B
+
+## Special Features
+
+### Spoiler Text
+This contains a !>secret spoiler< that's hidden until you hover!
+
+### Inline Code
+Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
+
+### Horizontal Rule
+---
+
+### Task Lists
+- [ ] Incomplete task
+- [x] Completed task
+- [ ] Another task to do
+
+## Admonitions
+
+!!! note "Important Note"
+    This is an admonition box that highlights important information.
+    It uses special styling to stand out from regular content.
+
+!!! tip "Pro Tip"
+    Use markdown effectively to create beautiful documentation!`;
   const [customUrl, setCustomUrl] = useState("");
   const [editCode, setEditCode] = useState("");
   const [showPreview, setShowPreview] = useState(false);
@@ -394,6 +491,26 @@ Or embed interactive demos:
             </button>
           </nav>
         </div>
+        
+        {/* Demo button */}
+        {(activeTab === "text" || activeTab === "preview") && content === "" && (
+          <div className="mb-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setTitle("Enhanced Markdown Demo");
+                setContent(demoContent);
+                toast({
+                  title: "Demo loaded",
+                  description: "Check out the enhanced markdown styling in the preview tab!"
+                });
+              }}
+            >
+              Load Demo Content
+            </Button>
+          </div>
+        )}
 
         {/* Content Area */}
         <div className="bg-card border border-border min-h-[500px]">

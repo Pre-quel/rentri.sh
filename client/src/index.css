@@ -173,29 +173,142 @@
   @apply text-foreground mb-4 leading-relaxed;
 }
 
-.mdx-content code {
-  @apply px-1 py-0.5 rounded text-sm text-foreground;
+/* Enhanced Code Block Styling - Editor Window Style */
+.code-block-wrapper {
+  @apply rounded-lg overflow-hidden shadow-lg mb-6 bg-gray-900 dark:bg-gray-950 border border-gray-200 dark:border-gray-800;
+}
+
+.code-block-header {
+  @apply flex items-center justify-between px-4 py-2 bg-gray-800 dark:bg-gray-900 border-b border-gray-700;
+}
+
+.code-block-dots {
+  @apply flex gap-2;
+}
+
+.dot {
+  @apply w-3 h-3 rounded-full;
+}
+
+.dot-red {
+  @apply bg-red-500 hover:bg-red-600 transition-colors;
+}
+
+.dot-yellow {
+  @apply bg-yellow-500 hover:bg-yellow-600 transition-colors;
+}
+
+.dot-green {
+  @apply bg-green-500 hover:bg-green-600 transition-colors;
+}
+
+.code-block-language {
+  @apply text-xs font-medium text-gray-400 uppercase tracking-wider;
+}
+
+.code-block-content {
+  @apply flex overflow-x-auto;
+}
+
+.line-numbers {
+  @apply flex flex-col text-gray-500 text-sm p-4 bg-gray-800 dark:bg-gray-900 select-none min-w-fit;
+}
+
+.line-number {
+  @apply leading-6 text-right pr-4;
+}
+
+.code-block-content pre {
+  @apply flex-1 p-4 m-0 bg-transparent text-gray-100;
+}
+
+.code-block-content code {
+  @apply text-sm leading-6 text-gray-100;
+}
+
+/* Inline Code - keep existing styling */
+.mdx-content :not(pre) > code {
+  @apply px-2 py-0.5 rounded text-sm text-foreground;
   background-color: hsl(var(--code-bg));
   font-family: 'Fira Code', Monaco, Consolas, monospace;
+  @apply border border-gray-200 dark:border-gray-700;
 }
 
-.mdx-content pre {
-  @apply bg-muted p-4 rounded-lg overflow-x-auto mb-4 text-foreground;
+/* Enhanced Blockquotes */
+.custom-blockquote {
+  @apply relative pl-6 py-3 my-6 border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-950/20 rounded-r-lg;
 }
 
-.mdx-content pre code {
-  @apply bg-transparent p-0 text-foreground;
+.custom-blockquote::before {
+  content: '"';
+  @apply absolute left-2 -top-2 text-4xl text-blue-400 font-serif;
 }
 
+.custom-blockquote p {
+  @apply mb-0 text-gray-700 dark:text-gray-300 italic;
+}
+
+/* Nested blockquotes */
+.custom-blockquote .custom-blockquote {
+  @apply ml-4 mt-4 border-l-blue-400 bg-blue-100/50 dark:bg-blue-900/20;
+}
+
+/* Enhanced Tables */
+.table-wrapper {
+  @apply overflow-x-auto rounded-lg shadow-md my-6;
+}
+
+.custom-table {
+  @apply w-full border-collapse bg-white dark:bg-gray-900;
+}
+
+.custom-table thead {
+  @apply bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700;
+}
+
+.custom-table th {
+  @apply px-6 py-3 text-left text-xs font-medium text-gray-700 dark:text-gray-300 uppercase tracking-wider border-b-2 border-gray-200 dark:border-gray-700;
+}
+
+.custom-table tbody tr {
+  @apply border-b border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors;
+}
+
+.custom-table td {
+  @apply px-6 py-4 text-sm text-gray-700 dark:text-gray-300;
+}
+
+.custom-table tbody tr:last-child {
+  @apply border-b-0;
+}
+
+/* Enhanced Lists */
 .mdx-content ul {
-  @apply mb-4 pl-6;
-  list-style-type: disc;
+  @apply list-none pl-0 my-4;
+}
+
+.mdx-content ul li {
+  @apply relative pl-6 mb-2;
+}
+
+.mdx-content ul li::before {
+  content: '▸';
+  @apply absolute left-0 text-blue-500 font-bold;
 }
 
 .mdx-content ol {
-  @apply mb-4 pl-6;
-  list-style-type: decimal !important;
-  counter-reset: item;
+  @apply list-none pl-0 my-4;
+  counter-reset: list-counter;
+}
+
+.mdx-content ol li {
+  @apply relative pl-8 mb-2;
+  counter-increment: list-counter;
+}
+
+.mdx-content ol li::before {
+  content: counter(list-counter) '.';
+  @apply absolute left-0 w-6 text-blue-500 font-bold text-right;
 }
 
 .mdx-content ol > li {
@@ -234,6 +347,25 @@
 /* Table of Contents Styles */
 .table-of-contents {
   @apply bg-muted/50 border border-border rounded-lg p-4 mb-6;
+}
+
+/* Spoiler text */
+.spoiler {
+  @apply bg-gray-800 text-gray-800 dark:bg-gray-200 dark:text-gray-200 rounded px-1 cursor-pointer transition-all;
+}
+
+.spoiler:hover {
+  @apply bg-transparent text-inherit;
+}
+
+/* Horizontal rule styling */
+.mdx-content hr {
+  @apply my-8 border-t-2 border-gray-200 dark:border-gray-700;
+}
+
+/* Checkbox styling */
+.mdx-content input[type="checkbox"] {
+  @apply mr-2 rounded border-gray-300 dark:border-gray-600;
 }
 
 .table-of-contents h3 {
