@@ -56,27 +56,37 @@ export function compileMDX(content: string): CompilationResult | CompilationErro
 
 function convertMarkdownToHTML(markdown: string): string {
   let html = markdown;
-  const headings: Array<{level: number, text: string, id: string}> = [];
   
-  // First, protect code blocks from any processing
-  const codeBlocks: Array<{ lang: string; code: string }> = [];
-  let codeBlockIndex = 0;
+  // CRITICAL: Protect code blocks BEFORE any other processing
+  const codeBlockMap = new Map<string, string>();
+  let codeBlockCounter = 0;
   
-  // Replace code blocks with placeholders
-  html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
-    codeBlocks.push({ lang: lang || 'text', code });
-    return `§§§CODEBLOCK${codeBlockIndex++}§§§`;
+  // Replace all code blocks with unique placeholders
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
+    const placeholder = `CODEBLOCK_PLACEHOLDER_${codeBlockCounter++}`;
+    const language = lang || 'text';
+    const lines = code.trim().split('\n');
+    const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
+    const codeContent = code.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    
+    const codeHtml = `<div class="code-block-wrapper"><div class="code-block-header"><div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="code-block-language">${language}</span></div><div class="code-block-content"><div class="line-numbers">${lineNumbers}</div><pre><code class="language-${language}">${codeContent}</code></pre></div></div>`;
+    
+    codeBlockMap.set(placeholder, codeHtml);
+    return placeholder;
   });
   
   // Also protect inline code
-  const inlineCode: string[] = [];
-  let inlineCodeIndex = 0;
+  const inlineCodeMap = new Map<string, string>();
+  let inlineCodeCounter = 0;
   html = html.replace(/`([^`]+)`/g, (match, code) => {
-    inlineCode.push(code);
-    return `§§§INLINECODE${inlineCodeIndex++}§§§`;
+    const placeholder = `INLINECODE_PLACEHOLDER_${inlineCodeCounter++}`;
+    inlineCodeMap.set(placeholder, `<code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`);
+    return placeholder;
   });
 
-  // Split into lines for safer processing
+  const headings: Array<{level: number, text: string, id: string}> = [];
+
+  // Now process the rest of the markdown
   const lines = html.split('\n');
   const processedLines: string[] = [];
 
@@ -178,18 +188,13 @@ function convertMarkdownToHTML(markdown: string): string {
   html = html.replace(/!~([^~]+)~!/g, '<span style="text-decoration: underline;">$1</span>');
 
   // Restore code blocks
-  html = html.replace(/§§§CODEBLOCK(\d+)§§§/g, (match, index) => {
-    const block = codeBlocks[parseInt(index)];
-    const lines = block.code.trim().split('\n');
-    const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
-    const codeContent = block.code.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    
-    return `<div class="code-block-wrapper"><div class="code-block-header"><div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="code-block-language">${block.lang}</span></div><div class="code-block-content"><div class="line-numbers">${lineNumbers}</div><pre><code class="language-${block.lang}">${codeContent}</code></pre></div></div>`;
+  codeBlockMap.forEach((codeHtml, placeholder) => {
+    html = html.replace(placeholder, codeHtml);
   });
   
   // Restore inline code
-  html = html.replace(/§§§INLINECODE(\d+)§§§/g, (match, index) => {
-    return `<code>${inlineCode[parseInt(index)]}</code>`;
+  inlineCodeMap.forEach((codeHtml, placeholder) => {
+    html = html.replace(placeholder, codeHtml);
   });
 
   // Images with sizing and floating support

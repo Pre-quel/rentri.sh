@@ -56,9 +56,20 @@ def fibonacci(n):
         return n
     return fibonacci(n-1) + fibonacci(n-2)
 
+# Test with equals signs that were causing issues
+x = 1 + 2
+x = x + 1
+
 # Calculate the 10th Fibonacci number
 result = fibonacci(10)
 print(f"The 10th Fibonacci number is: {result}")
+
+# Test HTML-like content (should be escaped)
+<h1 id="calculate-the-10th-fibonacci-number">Calculate the 10th Fibonacci number</h1>
+
+# More tests
+if x == 3:
+    print("x equals 3")
 \`\`\`
 
 ## Blockquotes
