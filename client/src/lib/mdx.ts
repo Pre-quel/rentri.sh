@@ -441,6 +441,7 @@ function processList(lines: string[], startIndex: number): [string, number] {
     indent: number;
     content: string;
     type: 'ordered' | 'unordered';
+    number?: number; // Add number field for ordered lists
   }
   
   const items: ListItem[] = [];
@@ -450,7 +451,7 @@ function processList(lines: string[], startIndex: number): [string, number] {
   while (i < lines.length) {
     const line = lines[i];
     const unorderedMatch = line.match(/^(\s*)[-*+]\s+(.+)$/);
-    const orderedMatch = line.match(/^(\s*)\d+\.\s+(.+)$/);
+    const orderedMatch = line.match(/^(\s*)(\d+)\.\s+(.+)$/);
     
     if (unorderedMatch) {
       items.push({
@@ -462,8 +463,9 @@ function processList(lines: string[], startIndex: number): [string, number] {
     } else if (orderedMatch) {
       items.push({
         indent: orderedMatch[1].length,
-        content: orderedMatch[2],
-        type: 'ordered'
+        content: orderedMatch[3],
+        type: 'ordered',
+        number: parseInt(orderedMatch[2]) // Capture the actual number
       });
       i++;
     } else {
@@ -490,7 +492,11 @@ function processList(lines: string[], startIndex: number): [string, number] {
         break;
       } else if (item.indent === currentIndent) {
         // Same level
-        html += `<li>${processInlineMarkdown(item.content)}`;
+        if (item.type === 'ordered' && item.number) {
+          html += `<li value="${item.number}">${processInlineMarkdown(item.content)}`;
+        } else {
+          html += `<li>${processInlineMarkdown(item.content)}`;
+        }
         
         // Check for nested list
         if (j + 1 < items.length && items[j + 1].indent > currentIndent) {

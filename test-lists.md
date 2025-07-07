@@ -53,3 +53,20 @@
 * *This whole item is italic*
 * **This whole item is bold**
 * Item starting with * then *italic*
+
+## Manually Numbered Lists
+
+3. Starting at three
+4. Then four
+5. Then five
+10. Jump to ten
+11. Eleven
+15. Jump to fifteen
+
+## Mixed Manual and Auto Numbers
+
+1. First item
+1. Should be two (auto)
+3. Manually set to three
+1. Should be four (auto)
+5. Manually set to five
