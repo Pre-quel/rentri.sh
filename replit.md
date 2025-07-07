@@ -149,5 +149,12 @@ Preferred communication style: Simple, everyday language.
   - Captured actual list numbers and applied them using HTML value attribute
   - **Status:** List formatting and numbering working correctly
 
+- **July 7, 2025**: Fixed HTML interpretation in code blocks
+  - Fixed: HTML tags inside code blocks were being rendered instead of displayed as plain text
+  - Solution: Rewrote code block handling to separate content from structure
+  - Code content is now stored separately with unique IDs and inserted using textContent after HTML rendering
+  - This prevents any HTML/markdown interpretation inside code blocks
+  - **Status:** Code blocks now correctly display HTML tags as plain text
+
 ### Initial Development
 - **June 23, 2025**: Initial setup
