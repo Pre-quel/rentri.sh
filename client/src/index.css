@@ -175,15 +175,15 @@
 
 /* Enhanced Code Block Styling - Editor Window Style */
 .code-block-wrapper {
-  @apply rounded-lg overflow-hidden shadow-lg mb-6 bg-gray-900 dark:bg-gray-950 border border-gray-200 dark:border-gray-800;
+  @apply rounded-lg overflow-hidden shadow-lg mb-6 bg-gray-900 dark:bg-gray-950;
 }
 
 .code-block-header {
-  @apply flex items-center justify-between px-4 py-2 bg-gray-800 dark:bg-gray-900 border-b border-gray-700;
+  @apply relative flex items-center px-3 py-3 bg-gray-800 dark:bg-gray-900;
 }
 
 .code-block-dots {
-  @apply flex gap-2;
+  @apply flex gap-1.5;
 }
 
 .dot {
@@ -191,39 +191,39 @@
 }
 
 .dot-red {
-  @apply bg-red-500 hover:bg-red-600 transition-colors;
+  @apply bg-red-500;
 }
 
 .dot-yellow {
-  @apply bg-yellow-500 hover:bg-yellow-600 transition-colors;
+  @apply bg-yellow-500;
 }
 
 .dot-green {
-  @apply bg-green-500 hover:bg-green-600 transition-colors;
+  @apply bg-green-500;
 }
 
 .code-block-language {
-  @apply text-xs font-medium text-gray-400 uppercase tracking-wider;
+  @apply absolute left-1/2 transform -translate-x-1/2 text-xs font-medium text-gray-500 uppercase tracking-wider;
 }
 
 .code-block-content {
-  @apply flex overflow-x-auto;
+  @apply flex overflow-x-auto bg-gray-900 dark:bg-gray-950;
 }
 
 .line-numbers {
-  @apply flex flex-col text-gray-500 text-sm p-4 bg-gray-800 dark:bg-gray-900 select-none min-w-fit;
+  @apply flex flex-col text-gray-600 text-sm py-4 pl-4 pr-3 select-none min-w-fit;
 }
 
 .line-number {
-  @apply leading-6 text-right pr-4;
+  @apply leading-6 text-right;
 }
 
 .code-block-content pre {
-  @apply flex-1 p-4 m-0 bg-transparent text-gray-100;
+  @apply flex-1 py-4 pr-4 pl-3 m-0 bg-transparent text-gray-100;
 }
 
 .code-block-content code {
-  @apply text-sm leading-6 text-gray-100;
+  @apply text-sm leading-6 text-gray-100 font-mono;
 }
 
 /* Inline Code - keep existing styling */

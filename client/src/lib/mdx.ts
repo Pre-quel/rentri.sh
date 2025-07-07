@@ -166,8 +166,7 @@ function convertMarkdownToHTML(markdown: string): string {
     const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
     const codeContent = code.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
     
-    return `
-      <div class="code-block-wrapper">
+    return `<div class="code-block-wrapper">
         <div class="code-block-header">
           <div class="code-block-dots">
             <span class="dot dot-red"></span>
@@ -180,8 +179,7 @@ function convertMarkdownToHTML(markdown: string): string {
           <div class="line-numbers">${lineNumbers}</div>
           <pre><code class="language-${language}">${codeContent}</code></pre>
         </div>
-      </div>
-    `;
+      </div>`;
   });
 
   // Inline code
