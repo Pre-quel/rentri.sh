@@ -135,6 +135,9 @@ function convertMarkdownToHTML(markdown: string): string {
   const escapeMarkers = '§ESCAPED§';
   html = html.replace(/\\(.)/g, `${escapeMarkers}$1`);
 
+  // Process lists BEFORE text formatting to avoid conflicts
+  html = convertLists(html);
+  
   // Simple text formatting (avoiding complex lookahead/lookbehind)
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
@@ -190,9 +193,6 @@ function convertMarkdownToHTML(markdown: string): string {
 
   // Horizontal rules
   html = html.replace(/^(-{3,}|\*{3,}|_{3,})$/gm, '<hr>');
-
-  // Process lists more carefully
-  html = convertLists(html);
 
   // Checkboxes
   html = html.replace(/^- \[ \]\s+(.+)$/gm, '<label><input type="checkbox" disabled> $1</label>');
@@ -424,6 +424,18 @@ function convertLists(html: string): string {
   return result.join('\n');
 }
 
+// Helper function to process inline markdown formatting
+function processInlineMarkdown(text: string): string {
+  // Apply inline formatting
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  text = text.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  text = text.replace(/==([^=]+)==/g, '<mark>$1</mark>');
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return text;
+}
+
 function processList(lines: string[], startIndex: number): [string, number] {
   interface ListItem {
     indent: number;
@@ -478,7 +490,7 @@ function processList(lines: string[], startIndex: number): [string, number] {
         break;
       } else if (item.indent === currentIndent) {
         // Same level
-        html += `<li>${item.content}`;
+        html += `<li>${processInlineMarkdown(item.content)}`;
         
         // Check for nested list
         if (j + 1 < items.length && items[j + 1].indent > currentIndent) {
