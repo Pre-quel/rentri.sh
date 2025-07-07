@@ -154,7 +154,7 @@
 
 /* MDX Content Styles */
 .mdx-content {
-  @apply prose prose-neutral dark:prose-invert max-w-none prose-li:my-0;
+  @apply prose prose-neutral dark:prose-invert max-w-none;
 }
 
 .mdx-content h1 {
@@ -187,12 +187,48 @@
   @apply bg-transparent p-0 text-foreground;
 }
 
-.mdx-content ul, .mdx-content ol {
+.mdx-content ul {
   @apply mb-4 pl-6;
+  list-style-type: disc;
+}
+
+.mdx-content ol {
+  @apply mb-4 pl-6;
+  list-style-type: decimal !important;
+  counter-reset: item;
+}
+
+.mdx-content ol > li {
+  display: list-item !important;
+  counter-increment: item;
+  @apply mb-1;
 }
 
 .mdx-content li {
   @apply mb-1;
+  display: list-item;
+}
+
+/* Force proper list marker display */
+.mdx-content ol > li::before {
+  content: none !important;
+}
+
+/* Nested list styles */
+.mdx-content ol ol {
+  list-style-type: lower-alpha;
+}
+
+.mdx-content ol ol ol {
+  list-style-type: lower-roman;
+}
+
+.mdx-content ul ul {
+  list-style-type: circle;
+}
+
+.mdx-content ul ul ul {
+  list-style-type: square;
 }
 
 /* Table of Contents Styles */

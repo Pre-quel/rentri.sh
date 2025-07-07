@@ -140,5 +140,12 @@ Preferred communication style: Simple, everyday language.
   - Fixed: Password now correctly included in redirect URL after updating encrypted pastes
   - **Status:** Security vulnerability patched, edit flow working correctly
 
+- **July 6, 2025**: Fixed markdown list parsing issues
+  - Fixed: Unordered lists with italic text now parse correctly
+  - Fixed: Ordered lists not incrementing (showing all as "1.")
+  - Solution: Reordered markdown processing to handle lists before text formatting
+  - Added inline markdown formatting support within list items
+  - **Status:** List formatting and numbering working correctly
+
 ### Initial Development
 - **June 23, 2025**: Initial setup
