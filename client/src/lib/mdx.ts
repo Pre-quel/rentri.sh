@@ -135,6 +135,19 @@ function convertMarkdownToHTML(markdown: string): string {
   const escapeMarkers = '§ESCAPED§';
   html = html.replace(/\\(.)/g, `${escapeMarkers}$1`);
 
+  // Process code blocks FIRST to prevent their content from being treated as markdown
+  html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
+    const language = lang || 'text';
+    const lines = code.trim().split('\n');
+    const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
+    const codeContent = code.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    
+    return `§CODEBLOCK§<div class="code-block-wrapper"><div class="code-block-header"><div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="code-block-language">${language}</span></div><div class="code-block-content"><div class="line-numbers">${lineNumbers}</div><pre><code class="language-${language}">${codeContent}</code></pre></div></div>§CODEBLOCK§`;
+  });
+
+  // Inline code - also process before text formatting
+  html = html.replace(/`([^`]+)`/g, '§CODE§<code>$1</code>§CODE§');
+
   // Process lists BEFORE text formatting to avoid conflicts
   html = convertLists(html);
   
@@ -159,18 +172,9 @@ function convertMarkdownToHTML(markdown: string): string {
   // Simple underlined text
   html = html.replace(/!~([^~]+)~!/g, '<span style="text-decoration: underline;">$1</span>');
 
-  // Code blocks with enhanced styling
-  html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
-    const language = lang || 'text';
-    const lines = code.trim().split('\n');
-    const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
-    const codeContent = code.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    
-    return `<div class="code-block-wrapper"><div class="code-block-header"><div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="code-block-language">${language}</span></div><div class="code-block-content"><div class="line-numbers">${lineNumbers}</div><pre><code class="language-${language}">${codeContent}</code></pre></div></div>`;
-  });
-
-  // Inline code
-  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Restore code blocks and inline code
+  html = html.replace(/§CODEBLOCK§/g, '');
+  html = html.replace(/§CODE§/g, '');
 
   // Images with sizing and floating support
   html = html.replace(/!\[([^\]]*)\]\(([^)]+?)(?:\s+"([^"]*)")?\)(?:\{([^}]+)\})?(?:#(left|right))?/g, 
