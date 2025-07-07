@@ -61,17 +61,25 @@ function convertMarkdownToHTML(markdown: string): string {
   const codeBlockMap = new Map<string, string>();
   let codeBlockCounter = 0;
   
-  // Replace all code blocks with unique placeholders
+  // Replace all code blocks with unique placeholders - use a unique marker that won't be processed
   html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
-    const placeholder = `CODEBLOCK_PLACEHOLDER_${codeBlockCounter++}`;
+    const uniqueId = `CODEBLOCK_${codeBlockCounter++}_${Date.now()}`;
+    const placeholder = `\n§§§${uniqueId}§§§\n`; // Add newlines to ensure it's on its own line
     const language = lang || 'text';
     const lines = code.trim().split('\n');
     const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
-    const codeContent = code.trim().replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    
+    // Double escape to ensure HTML entities stay escaped
+    const codeContent = code.trim()
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
     
     const codeHtml = `<div class="code-block-wrapper"><div class="code-block-header"><div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="code-block-language">${language}</span></div><div class="code-block-content"><div class="line-numbers">${lineNumbers}</div><pre><code class="language-${language}">${codeContent}</code></pre></div></div>`;
     
-    codeBlockMap.set(placeholder, codeHtml);
+    codeBlockMap.set(uniqueId, codeHtml);
     return placeholder;
   });
   
@@ -92,6 +100,12 @@ function convertMarkdownToHTML(markdown: string): string {
 
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
+    
+    // Skip lines that contain placeholders
+    if (line.includes('§§§CODEBLOCK_') || line.includes('INLINECODE_PLACEHOLDER_')) {
+      processedLines.push(line);
+      continue;
+    }
 
     // Process headings
     const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
@@ -188,7 +202,8 @@ function convertMarkdownToHTML(markdown: string): string {
   html = html.replace(/!~([^~]+)~!/g, '<span style="text-decoration: underline;">$1</span>');
 
   // Restore code blocks
-  codeBlockMap.forEach((codeHtml, placeholder) => {
+  codeBlockMap.forEach((codeHtml, uniqueId) => {
+    const placeholder = `§§§${uniqueId}§§§`;
     html = html.replace(placeholder, codeHtml);
   });
   
@@ -230,6 +245,8 @@ function convertMarkdownToHTML(markdown: string): string {
 
   // Convert tables (before line break processing)
   html = convertTables(html);
+  
+
 
   // Convert line breaks
   html = html.replace(/\n\n+/g, '</p><p>');
