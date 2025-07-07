@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useEffect, useRef } from "react";
 import { compileMDX, detectSingleIframe } from "@/lib/mdx";
 
 interface MDXPreviewProps {
@@ -6,6 +6,7 @@ interface MDXPreviewProps {
 }
 
 export default function MDXPreview({ content }: MDXPreviewProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
   const compiledContent = useMemo(() => {
     try {
       return compileMDX(content);
@@ -20,6 +21,19 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   const isIframe = useMemo(() => {
     return detectSingleIframe(content) !== null;
   }, [content]);
+  
+  // Insert code content as text to prevent HTML interpretation
+  useEffect(() => {
+    if (contentRef.current && compiledContent.success && 'codeBlocks' in compiledContent && compiledContent.codeBlocks) {
+      compiledContent.codeBlocks.forEach(block => {
+        const element = contentRef.current?.querySelector(`#${block.id}`);
+        if (element) {
+          // Use textContent to insert as plain text, not HTML
+          element.textContent = block.content;
+        }
+      });
+    }
+  }, [compiledContent]);
 
   if (!content.trim()) {
     return (
@@ -66,6 +80,7 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   return (
     <div className="p-4 overflow-auto min-h-[500px] bg-white dark:bg-gray-800">
       <div 
+        ref={contentRef}
         className="mdx-content text-gray-900 dark:text-gray-100"
         dangerouslySetInnerHTML={{ __html: (compiledContent as any).html }}
       />

@@ -35,7 +35,18 @@ export function detectSingleIframe(content: string): string | null {
   return null;
 }
 
-export function compileMDX(content: string): CompilationResult | CompilationError {
+export interface CodeBlockData {
+  id: string;
+  content: string;
+}
+
+export interface ExtendedCompilationResult {
+  success: true;
+  html: string;
+  codeBlocks?: CodeBlockData[];
+}
+
+export function compileMDX(content: string): ExtendedCompilationResult | CompilationError {
   try {
     // Check for single iframe first
     const iframe = detectSingleIframe(content);
@@ -44,8 +55,8 @@ export function compileMDX(content: string): CompilationResult | CompilationErro
     }
     
     // Otherwise, use markdown conversion
-    const html = convertMarkdownToHTML(content);
-    return { success: true, html };
+    const result = convertMarkdownToHTML(content);
+    return { success: true, ...result };
   } catch (error) {
     return {
       success: false,
@@ -54,11 +65,11 @@ export function compileMDX(content: string): CompilationResult | CompilationErro
   }
 }
 
-function convertMarkdownToHTML(markdown: string): string {
+function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: CodeBlockData[] } {
   let html = markdown;
   
   // CRITICAL: Protect code blocks BEFORE any other processing
-  const codeBlockMap = new Map<string, string>();
+  const codeBlockMap = new Map<string, { language: string; code: string }>();
   let codeBlockCounter = 0;
   
   // Replace all code blocks with unique placeholders - use a unique marker that won't be processed
@@ -66,20 +77,9 @@ function convertMarkdownToHTML(markdown: string): string {
     const uniqueId = `CODEBLOCK_${codeBlockCounter++}_${Date.now()}`;
     const placeholder = `\n§§§${uniqueId}§§§\n`; // Add newlines to ensure it's on its own line
     const language = lang || 'text';
-    const lines = code.trim().split('\n');
-    const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
     
-    // Double escape to ensure HTML entities stay escaped
-    const codeContent = code.trim()
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-    
-    const codeHtml = `<div class="code-block-wrapper"><div class="code-block-header"><div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="code-block-language">${language}</span></div><div class="code-block-content"><div class="line-numbers">${lineNumbers}</div><pre><code class="language-${language}">${codeContent}</code></pre></div></div>`;
-    
-    codeBlockMap.set(uniqueId, codeHtml);
+    // Store the raw code - we'll handle escaping differently
+    codeBlockMap.set(uniqueId, { language, code: code.trim() });
     return placeholder;
   });
   
@@ -201,9 +201,27 @@ function convertMarkdownToHTML(markdown: string): string {
   // Simple underlined text
   html = html.replace(/!~([^~]+)~!/g, '<span style="text-decoration: underline;">$1</span>');
 
-  // Restore code blocks
-  codeBlockMap.forEach((codeHtml, uniqueId) => {
+  // Prepare code blocks data for safe text insertion
+  const codeBlocks: CodeBlockData[] = [];
+  
+  // Restore code blocks with proper text content handling
+  codeBlockMap.forEach((blockData, uniqueId) => {
     const placeholder = `§§§${uniqueId}§§§`;
+    const lines = blockData.code.split('\n');
+    const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
+    
+    // Create a unique identifier for this code block
+    const codeContentId = `code-content-${uniqueId}`;
+    
+    // Store the raw code content for later insertion
+    codeBlocks.push({
+      id: codeContentId,
+      content: blockData.code
+    });
+    
+    // Build the HTML structure with an ID for the code element
+    const codeHtml = `<div class="code-block-wrapper"><div class="code-block-header"><div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="code-block-language">${blockData.language}</span></div><div class="code-block-content"><div class="line-numbers">${lineNumbers}</div><pre><code class="language-${blockData.language}" id="${codeContentId}"></code></pre></div></div>`;
+    
     html = html.replace(placeholder, codeHtml);
   });
   
@@ -257,7 +275,7 @@ function convertMarkdownToHTML(markdown: string): string {
     html = '<p>' + html + '</p>';
   }
 
-  return html;
+  return { html, codeBlocks };
 }
 
 function generateTOC(headings: Array<{level: number, text: string, id: string}>, minLevel: number = 1): string {
