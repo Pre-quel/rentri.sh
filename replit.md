@@ -143,8 +143,10 @@ Preferred communication style: Simple, everyday language.
 - **July 6, 2025**: Fixed markdown list parsing issues
   - Fixed: Unordered lists with italic text now parse correctly
   - Fixed: Ordered lists not incrementing (showing all as "1.")
+  - Fixed: Manually numbered lists now preserve the actual numbers typed
   - Solution: Reordered markdown processing to handle lists before text formatting
   - Added inline markdown formatting support within list items
+  - Captured actual list numbers and applied them using HTML value attribute
   - **Status:** List formatting and numbering working correctly
 
 ### Initial Development
