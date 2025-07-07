@@ -175,11 +175,19 @@
 
 /* Enhanced Code Block Styling - Editor Window Style */
 .code-block-wrapper {
-  @apply rounded-lg overflow-hidden shadow-lg mb-6 bg-gray-900 dark:bg-gray-950;
+  @apply rounded-lg shadow-lg mb-6;
+  background-color: #1f2937;
+  overflow: hidden;
+  line-height: 0;
+  font-size: 0;
 }
 
 .code-block-header {
-  @apply relative flex items-center px-3 py-3 bg-gray-800 dark:bg-gray-900;
+  @apply relative flex items-center px-3 py-3;
+  background-color: #111827;
+  margin: 0;
+  line-height: normal;
+  font-size: 1rem;
 }
 
 .code-block-dots {
@@ -207,7 +215,10 @@
 }
 
 .code-block-content {
-  @apply flex overflow-x-auto bg-gray-900 dark:bg-gray-950;
+  @apply flex overflow-x-auto;
+  background-color: #1f2937;
+  line-height: normal;
+  font-size: 1rem;
 }
 
 .line-numbers {
