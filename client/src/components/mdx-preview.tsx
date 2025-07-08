@@ -35,6 +35,91 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
     }
   }, [compiledContent]);
 
+  // Handle citation popover functionality
+  useEffect(() => {
+    if (!contentRef.current) return;
+
+    let popover: HTMLDivElement | null = null;
+    let currentTarget: HTMLElement | null = null;
+
+    const handleCitationHover = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.classList.contains('citation-tag')) return;
+
+      currentTarget = target;
+      const citation = target.dataset.citation;
+      const url = target.dataset.url;
+      const title = target.dataset.title;
+
+      if (!citation || !url) return;
+
+      // Create or update popover
+      if (!popover) {
+        popover = document.createElement('div');
+        popover.className = 'citation-popover';
+        document.body.appendChild(popover);
+      }
+
+      // Update popover content
+      popover.innerHTML = `
+        <div class="citation-popover-title">[${citation}] ${title}</div>
+        <a href="${url}" target="_blank" rel="noopener noreferrer" class="citation-popover-url">
+          ${url}
+        </a>
+      `;
+
+      // Position popover
+      const rect = target.getBoundingClientRect();
+      const popoverWidth = 320; // max-w-sm equivalent
+      
+      // Calculate position
+      let left = rect.left + rect.width / 2 - popoverWidth / 2;
+      let top = rect.bottom + 8;
+
+      // Adjust if it goes off screen
+      if (left < 8) left = 8;
+      if (left + popoverWidth > window.innerWidth - 8) {
+        left = window.innerWidth - popoverWidth - 8;
+      }
+
+      // Show above if near bottom of viewport
+      if (top + 100 > window.innerHeight) {
+        top = rect.top - 8;
+        popover.style.transform = 'translateY(-100%)';
+      } else {
+        popover.style.transform = 'translateY(0)';
+      }
+
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+      popover.classList.add('show');
+    };
+
+    const handleCitationLeave = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target !== currentTarget) return;
+      
+      if (popover) {
+        popover.classList.remove('show');
+      }
+    };
+
+    // Add event listeners
+    contentRef.current.addEventListener('mouseover', handleCitationHover);
+    contentRef.current.addEventListener('mouseout', handleCitationLeave);
+
+    // Cleanup
+    return () => {
+      if (contentRef.current) {
+        contentRef.current.removeEventListener('mouseover', handleCitationHover);
+        contentRef.current.removeEventListener('mouseout', handleCitationLeave);
+      }
+      if (popover && popover.parentNode) {
+        popover.parentNode.removeChild(popover);
+      }
+    };
+  }, [compiledContent]);
+
   if (!content.trim()) {
     return (
       <div className="p-4 min-h-[500px] bg-white dark:bg-gray-800">

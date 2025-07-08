@@ -248,7 +248,29 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
       return imgTag;
     });
 
-  // Links
+  // Parse citation references at the bottom first
+  const citationMap = new Map<string, { url: string; title: string }>();
+  const citationRegex = /^\[(\d+)\]:\s*([^\s]+)(?:\s+"([^"]+)")?$/gm;
+  let citationMatch;
+  
+  while ((citationMatch = citationRegex.exec(html)) !== null) {
+    const [fullMatch, number, url, title] = citationMatch;
+    citationMap.set(number, { url, title: title || url });
+  }
+  
+  // Remove citation references from the HTML (they'll be used for popover data)
+  html = html.replace(citationRegex, '');
+  
+  // Replace citation markers with interactive elements BEFORE general link processing
+  html = html.replace(/\[(\d+)\]/g, (match, num) => {
+    const citation = citationMap.get(num);
+    if (citation) {
+      return `<span class="citation-tag" data-citation="${num}" data-url="${citation.url}" data-title="${citation.title.replace(/"/g, '&quot;')}">[${num}]</span>`;
+    }
+    return match;
+  });
+
+  // Links (process after citations to avoid conflicts)
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
   // Process blockquotes (handle multi-line and nested)

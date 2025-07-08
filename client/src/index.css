@@ -427,6 +427,41 @@
   @apply text-secondary hover:underline;
 }
 
+/* Citation Styles */
+.mdx-content .citation-tag {
+  @apply inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-muted hover:bg-muted-foreground/10 text-xs font-medium cursor-pointer transition-colors relative;
+  vertical-align: baseline;
+  margin: 0 1px;
+}
+
+.mdx-content .citation-tag:hover {
+  @apply bg-secondary/20;
+}
+
+/* Citation popover */
+.citation-popover {
+  @apply absolute z-50 bg-popover text-popover-foreground border border-border rounded-md shadow-lg p-3 max-w-sm;
+  display: none;
+  pointer-events: none;
+}
+
+.citation-popover.show {
+  display: block;
+}
+
+.citation-popover-title {
+  @apply font-medium text-sm mb-1;
+}
+
+.citation-popover-url {
+  @apply text-xs text-muted-foreground break-all;
+}
+
+/* Table-specific citation styles */
+.mdx-content table .citation-tag {
+  @apply mx-1;
+}
+
 /* Table of Contents Styles */
 .mdx-content .table-of-contents {
   @apply bg-muted border border-border rounded-lg p-4 mb-6;
