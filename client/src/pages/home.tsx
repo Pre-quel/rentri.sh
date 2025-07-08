@@ -129,7 +129,67 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
     It uses special styling to stand out from regular content.
 
 !!! tip "Pro Tip"
-    Use markdown effectively to create beautiful documentation!`;
+    Use markdown effectively to create beautiful documentation!
+
+## Custom Menu Section
+
+Want to create a beautiful menu? Use the special menu delimiters:
+
+$$MENU$$
+# 🍕 Pizza Menu
+
+[TOC]
+
+## ⭐ Classic Pizzas
+
+### Margherita
+A classic Italian pizza with fresh mozzarella, tomato sauce, and basil.
+
+💠 Small (10") ............ $12.99
+➡️ Medium (14") ........... $16.99
+➡️ Large (18") ............ $22.99
+
+### Pepperoni
+Traditional favorite topped with premium pepperoni and mozzarella cheese.
+
+💠 Small (10") ............ $14.99
+➡️ Medium (14") ........... $18.99
+➡️ Large (18") ............ $24.99
+
+⚠️ Limited availability on weekends!
+
+## ⭐ Specialty Pizzas
+
+### BBQ Chicken
+Grilled chicken, BBQ sauce, red onions, and cilantro.
+
+💠 Small (10") ............ $16.99
+➡️ Medium (14") ........... $21.99
+➡️ Large (18") ............ $27.99
+
+🕝 Out of stock until 5 PM
+
+### Vegetarian Delight
+Fresh vegetables including mushrooms, bell peppers, onions, and olives.
+
+💠 Small (10") ............ $15.99
+➡️ Medium (14") ........... $19.99
+➡️ Large (18") ............ $25.99
+
+# 🥤 Beverages
+
+## Soft Drinks
+💠 Can .................... $2.99
+💠 Bottle (20oz) .......... $3.99
+📦 2-Liter ................ $4.99
+
+## Juices
+💠 Orange Juice ........... $3.49
+💠 Apple Juice ............ $3.49
+💠 Cranberry Juice ....... $3.99
+$$ENDMENU$$
+
+The menu section above showcases special styling for restaurant menus, price lists, or any structured catalog content!`;
   const [customUrl, setCustomUrl] = useState("");
   const [editCode, setEditCode] = useState("");
   const [showPreview, setShowPreview] = useState(false);
