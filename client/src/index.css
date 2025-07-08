@@ -623,29 +623,29 @@
 /* Menu Container Styles */
 .menu-container {
   @apply relative bg-gradient-to-br from-amber-50 to-orange-50 dark:from-slate-900 dark:to-slate-800 rounded-xl shadow-xl overflow-hidden border-2 border-amber-200 dark:border-amber-900;
-  margin: 2rem 0;
+  margin: 1rem 0;
 }
 
 .menu-content {
-  @apply p-8 space-y-8;
+  @apply p-6 space-y-4;
 }
 
 /* Menu Table of Contents */
 .menu-toc {
-  @apply bg-white dark:bg-slate-800 rounded-lg shadow-lg mb-8 sticky top-4 float-right ml-6 w-80 max-h-[80vh] overflow-y-auto;
+  @apply bg-white dark:bg-slate-800 rounded-lg shadow-md mb-4 sticky top-2 float-right ml-4 w-64 max-h-[70vh] overflow-y-auto;
   z-index: 10;
 }
 
 .menu-toc-header {
-  @apply text-lg font-bold p-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white sticky top-0;
+  @apply text-base font-semibold p-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white sticky top-0;
 }
 
 .menu-toc-content {
-  @apply p-4;
+  @apply p-3;
 }
 
 .menu-toc-list {
-  @apply list-none pl-4 space-y-1;
+  @apply list-none pl-3 space-y-0.5;
 }
 
 .menu-toc-item {
@@ -653,33 +653,35 @@
 }
 
 .menu-toc-item.level-1 {
-  @apply font-bold text-base;
+  @apply font-semibold text-sm;
 }
 
 .menu-toc-item.level-2 {
-  @apply text-sm pl-4;
+  @apply text-xs pl-3;
 }
 
 .menu-toc-link {
-  @apply text-gray-700 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 block py-1 transition-colors;
+  @apply text-gray-700 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 block py-0.5 transition-colors;
 }
 
 /* Menu Category Headers */
 .menu-category {
-  @apply text-3xl font-extrabold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent pb-4 border-b-4 border-amber-300 dark:border-amber-700 mb-6;
+  @apply text-2xl font-extrabold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent pb-2 border-b-2 border-amber-300 dark:border-amber-700 mb-3;
 }
 
 .menu-subcategory {
-  @apply text-2xl font-bold text-amber-700 dark:text-amber-300 mb-4 flex items-center gap-2;
+  @apply text-lg font-bold text-amber-700 dark:text-amber-300 mb-2 flex items-center gap-2;
 }
 
 /* Menu Items */
 .menu-item {
-  @apply flex items-center justify-between py-2 px-4 rounded-lg hover:bg-white/60 dark:hover:bg-slate-700/60 transition-all duration-200 mb-1;
+  @apply flex items-center py-1 px-2 rounded hover:bg-white/40 dark:hover:bg-slate-700/40 transition-all duration-200;
+  margin-bottom: 0.125rem;
 }
 
 .menu-symbol {
-  @apply text-2xl mr-3 flex-shrink-0;
+  @apply text-lg mr-2 flex-shrink-0;
+  width: 1.5rem;
 }
 
 .menu-symbol.💠 {
@@ -695,42 +697,64 @@
 }
 
 .menu-item-desc {
-  @apply flex-1 text-gray-700 dark:text-gray-300;
+  @apply text-gray-700 dark:text-gray-300 text-sm flex-shrink-0;
+  white-space: nowrap;
+  padding-right: 0.5rem;
+}
+
+.menu-dots {
+  @apply flex-1 border-b-2 border-dotted border-gray-300 dark:border-gray-600 mx-2;
+  min-width: 2rem;
+  margin-bottom: 0.25rem;
 }
 
 .menu-price {
-  @apply font-mono font-bold text-amber-700 dark:text-amber-400 ml-4 whitespace-nowrap;
+  @apply font-mono font-semibold text-amber-700 dark:text-amber-400 text-sm whitespace-nowrap flex-shrink-0;
 }
 
 /* Menu Warnings and Status */
 .menu-warning {
-  @apply bg-red-100 dark:bg-red-900/30 border-l-4 border-red-500 text-red-700 dark:text-red-300 p-3 rounded-r-lg my-3 font-semibold;
+  @apply bg-red-100 dark:bg-red-900/30 border-l-2 border-red-500 text-red-700 dark:text-red-300 p-2 text-sm rounded-r my-2 font-medium;
 }
 
 .menu-out-of-stock {
-  @apply bg-gray-100 dark:bg-gray-800 border-l-4 border-gray-400 text-gray-600 dark:text-gray-400 p-3 rounded-r-lg my-3 italic;
+  @apply bg-gray-100 dark:bg-gray-800 border-l-2 border-gray-400 text-gray-600 dark:text-gray-400 p-2 text-sm rounded-r my-2 italic;
 }
 
 /* Menu Enhanced Elements */
 .menu-container img {
-  @apply rounded-lg shadow-md border-2 border-amber-200 dark:border-amber-800 my-4;
+  @apply rounded-lg shadow-md border-2 border-amber-200 dark:border-amber-800 my-2;
 }
 
 .menu-container blockquote {
-  @apply bg-amber-100/50 dark:bg-amber-900/20 border-l-4 border-amber-500 pl-4 py-2 my-4 italic;
+  @apply bg-amber-100/50 dark:bg-amber-900/20 border-l-2 border-amber-500 pl-3 py-1 my-2 italic text-sm;
 }
 
 .menu-container h3 {
-  @apply text-lg font-semibold text-gray-800 dark:text-gray-200 mt-6 mb-3;
+  @apply text-base font-semibold text-gray-800 dark:text-gray-200 mt-3 mb-1;
 }
 
 .menu-container ul,
 .menu-container ol {
-  @apply space-y-2 ml-6;
+  @apply space-y-1 ml-4;
 }
 
 .menu-container li {
-  @apply text-gray-700 dark:text-gray-300;
+  @apply text-gray-700 dark:text-gray-300 text-sm;
+}
+
+/* Override paragraph spacing in menus */
+.menu-container p {
+  @apply mb-2 text-sm;
+}
+
+.menu-container p:last-child {
+  @apply mb-0;
+}
+
+/* Compact line breaks */
+.menu-container br {
+  @apply leading-3;
 }
 
 /* Responsive adjustments */

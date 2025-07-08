@@ -349,9 +349,13 @@ function processMenuContent(content: string): string {
   </div>`;
   
   // Process menu-specific elements
-  // Enhance item rows with symbols
-  menuHtml = menuHtml.replace(/(💠|➡️|📦)\s*([^<\n]+?)(\$[\d,.k]+)/g, 
-    '<div class="menu-item"><span class="menu-symbol $1">$1</span><span class="menu-item-desc">$2</span><span class="menu-price">$3</span></div>');
+  // Enhance item rows with symbols - improved regex to handle dots pattern
+  menuHtml = menuHtml.replace(/(💠|➡️|📦)\s*([^$]+?)\.{2,}\s*(\$[\d,.k]+)/g, 
+    '<div class="menu-item"><span class="menu-symbol $1">$1</span><span class="menu-item-desc">$2</span><span class="menu-dots"></span><span class="menu-price">$3</span></div>');
+  
+  // Also handle items without dots
+  menuHtml = menuHtml.replace(/(💠|➡️|📦)\s*([^$\n]+?)(\$[\d,.k]+)(?![^<]*<\/div>)/g, 
+    '<div class="menu-item"><span class="menu-symbol $1">$1</span><span class="menu-item-desc">$2</span><span class="menu-dots"></span><span class="menu-price">$3</span></div>');
   
   // Process warning labels
   menuHtml = menuHtml.replace(/⚠️\s*([^<\n]+)/g, '<div class="menu-warning">⚠️ $1</div>');
