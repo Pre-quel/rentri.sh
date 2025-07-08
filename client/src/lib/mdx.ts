@@ -255,16 +255,22 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   
   while ((citationMatch = citationRegex.exec(html)) !== null) {
     const [fullMatch, number, url, title] = citationMatch;
-    citationMap.set(number, { url, title: title || url });
+    // Extract just the title without the domain in square brackets
+    let cleanTitle = title || url;
+    // Remove any trailing square-bracketed domains like [en.wikipedia.org]
+    cleanTitle = cleanTitle.replace(/\s*\[[^\]]+\]\s*$/, '').trim();
+    citationMap.set(number, { url, title: cleanTitle });
   }
   
   // Remove citation references from the HTML (they'll be used for popover data)
   html = html.replace(citationRegex, '');
   
   // Replace citation markers with interactive elements BEFORE general link processing
-  html = html.replace(/\[(\d+)\]/g, (match, num) => {
+  // Handle both formats: [1] and [domain][1]
+  html = html.replace(/(?:\[[^\]]+\])?\[(\d+)\]/g, (match, num) => {
     const citation = citationMap.get(num);
     if (citation) {
+      // Only show the citation number, not the domain part
       return `<span class="citation-tag" data-citation="${num}" data-url="${citation.url}" data-title="${citation.title.replace(/"/g, '&quot;')}">[${num}]</span>`;
     }
     return match;
