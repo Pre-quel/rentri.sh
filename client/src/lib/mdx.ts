@@ -92,16 +92,6 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
     return placeholder;
   });
 
-  // Process MENU sections before other processing
-  const menuMap = new Map<string, string>();
-  let menuCounter = 0;
-  html = html.replace(/\$\$MENU\$\$([\s\S]*?)\$\$ENDMENU\$\$/g, (match, menuContent) => {
-    const menuId = `MENU_PLACEHOLDER_${menuCounter++}`;
-    const processedMenu = processMenuContent(menuContent.trim());
-    menuMap.set(menuId, processedMenu);
-    return menuId;
-  });
-
   const headings: Array<{level: number, text: string, id: string}> = [];
 
   // Now process the rest of the markdown
@@ -302,10 +292,7 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   // Convert tables (before line break processing)
   html = convertTables(html);
   
-  // Restore menu sections before line break processing
-  menuMap.forEach((menuHtml, placeholder) => {
-    html = html.replace(placeholder, menuHtml);
-  });
+
 
   // Convert line breaks
   html = html.replace(/\n\n+/g, '</p><p>');
@@ -317,100 +304,6 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   }
 
   return { html, codeBlocks };
-}
-
-function processMenuContent(content: string): string {
-  // First, convert the content to HTML using our existing parser
-  let menuHtml = convertMarkdownToHTML(content).html;
-  
-  // Generate table of contents if [TOC] is present
-  const tocPlaceholder = '[TOC]';
-  if (menuHtml.includes(tocPlaceholder)) {
-    // Extract headings from the menu content for TOC
-    const headingMatches = content.matchAll(/^(#{1,6})\s+(.+)$/gm);
-    const menuHeadings: Array<{level: number, text: string, id: string}> = [];
-    
-    for (const match of headingMatches) {
-      const level = match[1].length;
-      const text = match[2];
-      const id = text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
-      menuHeadings.push({ level, text, id });
-    }
-    
-    const toc = generateMenuTOC(menuHeadings);
-    menuHtml = menuHtml.replace(tocPlaceholder, toc);
-  }
-  
-  // Wrap in menu container
-  menuHtml = `<div class="menu-container">
-    <div class="menu-content">
-      ${menuHtml}
-    </div>
-  </div>`;
-  
-  // Process menu-specific elements
-  // Enhance item rows with symbols - improved regex to handle dots pattern
-  menuHtml = menuHtml.replace(/(💠|➡️|📦)\s*([^$]+?)\.{2,}\s*(\$[\d,.k]+)/g, 
-    '<div class="menu-item"><span class="menu-symbol $1">$1</span><span class="menu-item-desc">$2</span><span class="menu-dots"></span><span class="menu-price">$3</span></div>');
-  
-  // Also handle items without dots
-  menuHtml = menuHtml.replace(/(💠|➡️|📦)\s*([^$\n]+?)(\$[\d,.k]+)(?![^<]*<\/div>)/g, 
-    '<div class="menu-item"><span class="menu-symbol $1">$1</span><span class="menu-item-desc">$2</span><span class="menu-dots"></span><span class="menu-price">$3</span></div>');
-  
-  // Process warning labels
-  menuHtml = menuHtml.replace(/⚠️\s*([^<\n]+)/g, '<div class="menu-warning">⚠️ $1</div>');
-  
-  // Process out of stock indicators
-  menuHtml = menuHtml.replace(/🕝\s*([^<\n]+)/g, '<div class="menu-out-of-stock">🕝 $1</div>');
-  
-  // Enhance category headers (h1 with emoji)
-  menuHtml = menuHtml.replace(/<h1[^>]*>(.*?)<\/h1>/g, (match, content) => {
-    if (content.match(/^[🌈💭🎢🤭ℹ️]/)) {
-      return `<h1 class="menu-category">${content}</h1>`;
-    }
-    return match;
-  });
-  
-  // Enhance subcategory headers (h2 with star)
-  menuHtml = menuHtml.replace(/<h2[^>]*>(⭐\s*.*?)<\/h2>/g, '<h2 class="menu-subcategory">$1</h2>');
-  
-  return menuHtml;
-}
-
-function generateMenuTOC(headings: Array<{level: number, text: string, id: string}>): string {
-  if (headings.length === 0) return '';
-  
-  let toc = '<nav class="menu-toc">';
-  toc += '<div class="menu-toc-header">📋 Table of Contents</div>';
-  toc += '<div class="menu-toc-content">';
-  
-  let currentLevel = 0;
-  headings.forEach(heading => {
-    const levelDiff = heading.level - currentLevel;
-    
-    if (levelDiff > 0) {
-      for (let i = 0; i < levelDiff; i++) {
-        toc += '<ul class="menu-toc-list">';
-      }
-    } else if (levelDiff < 0) {
-      for (let i = 0; i < -levelDiff; i++) {
-        toc += '</ul>';
-      }
-    }
-    
-    currentLevel = heading.level;
-    toc += `<li class="menu-toc-item level-${heading.level}">
-      <a href="#${heading.id}" class="menu-toc-link">${heading.text}</a>
-    </li>`;
-  });
-  
-  // Close any open lists
-  for (let i = 0; i < currentLevel; i++) {
-    toc += '</ul>';
-  }
-  
-  toc += '</div></nav>';
-  return toc;
 }
 
 function generateTOC(headings: Array<{level: number, text: string, id: string}>, minLevel: number = 1): string {
