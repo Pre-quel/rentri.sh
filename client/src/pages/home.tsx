@@ -451,7 +451,7 @@ Or embed interactive demos:
         setIsEncrypted(false);
       }} />
       
-      <main className="container mx-auto px-4 py-8 max-w-4xl">
+      <main className="container mx-auto px-4 py-8 max-w-6xl">
 
         {/* Tab Navigation */}
         <div className="mb-4">
