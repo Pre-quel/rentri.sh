@@ -1,0 +1,88 @@
+### Why your `<ol>` vanishes
+
+1. **The list is valid when you build it**
+   `processList` returns something like
+
+   ```html
+   <ol><li value="1">one</li><li value="2">two</li></ol>
+   ```
+
+   so the parser *does* detect the list.
+
+2. **You wrap the *entire* document in one `<p>`**
+
+   At the very end you do:
+
+   ```ts
+   if (!html.startsWith('<')) {
+     html = '<p>' + html + '</p>';
+   }
+   ```
+
+   In a typical markdown snippet
+
+   ```md
+   Intro text
+
+   1. first
+   2. second
+   ```
+
+   this produces
+
+   ```html
+   <p>Intro text</p><p><ol><li …></li>…</ol></p>
+   ```
+
+   An `<ol>` (or `<ul>`, `<table>`, `<div>`, …) **is not allowed inside `<p>`**.
+   When `sanitizeHTML` (DOMPurify) sees that, it drops the invalid
+   block-level element to make the tree safe, so you end up with just two
+   orphaned `<li>` elements that render as plain lines—no numbers.
+
+---
+
+### Two quick fixes
+
+#### A. Stop wrapping everything blindly
+
+Replace the block with a safer paragraphizer:
+
+```ts
+// --- P-wrapper that skips block elements ------------------------
+const blocks = /^(<(?:h[1-6]|ul|ol|li|table|div|blockquote|hr|pre|code))/i;
+
+html = html
+  .split(/\n{2,}/)                 // crude “paragraph” split
+  .map(chunk => {
+    const trimmed = chunk.trim();
+    return blocks.test(trimmed) ? trimmed : `<p>${trimmed}</p>`;
+  })
+  .join('');
+```
+
+Now lists (and any other real block) stay outside paragraphs, so
+`sanitizeHTML` leaves them alone.
+
+#### B. If you only needed the *first* paragraph wrapped
+
+Just delete the wrapper entirely:
+
+```ts
+// Wrap-everything block **removed**
+```
+
+Your earlier `html.replace(/\n\n+/g, '</p><p>')` already inserts `<p>`/`</p>`
+pairs around blank-line-separated chunks, so a global wrapper isn’t doing
+anything you still need.
+
+---
+
+### Side notes
+
+* The same bug hides **unordered** lists and tables too—keep an eye out.
+* If you ever add CSS that resets `ol, ul { list-style: none; }` you’ll lose
+  bullets/numbers again; check your stylesheet.
+* Consider moving away from regex-paragraph wrapping altogether; using a
+  markdown AST (remark / unified) will prevent this entire class of issues.
+
+Let me know if the fix works or if the sanitizer still misbehaves! 🎉

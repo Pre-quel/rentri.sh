@@ -156,6 +156,17 @@ Preferred communication style: Simple, everyday language.
   - This prevents any HTML/markdown interpretation inside code blocks
   - **Status:** Code blocks now correctly display HTML tags as plain text
 
+- **July 10, 2025**: Fixed markdown security and list rendering issues
+  - Fixed: Ordered and unordered lists were disappearing after DOMPurify sanitization
+  - Root cause: Lists were being wrapped in `<p>` tags, which caused DOMPurify to remove them (block elements not allowed in paragraphs)
+  - Solutions implemented:
+    1. Strengthened code block regex: `/```([a-zA-Z0-9+#-]*)[ \t]*\n([\s\S]*?)```/`
+    2. Added negative lookbehind to inline code regex to avoid triple backtick conflicts
+    3. Fixed escape placeholders to preserve backslashes for escaped characters
+    4. Added DOMPurify sanitization as final step for XSS protection
+    5. Implemented intelligent paragraph wrapper that skips block-level elements
+  - **Status:** Lists, tables, and other block elements now render correctly while maintaining security
+
 ### Feature Updates
 - **July 10, 2025**: Dynamic domain name display
   - Updated all hardcoded "Rentri.sh" references to dynamically display the current domain name

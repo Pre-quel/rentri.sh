@@ -298,14 +298,27 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   
 
 
-  // Convert line breaks
-  html = html.replace(/\n\n+/g, '</p><p>');
-  html = html.replace(/\n/g, '<br>');
+  // Convert line breaks and wrap in paragraphs intelligently
+  // P-wrapper that skips block elements
+  const blocks = /^(<(?:h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|div|blockquote|hr|pre|code|label|input|admonition|figure|figcaption))/i;
   
-  // Wrap in paragraphs
-  if (!html.startsWith('<')) {
-    html = '<p>' + html + '</p>';
-  }
+  html = html
+    .split(/\n{2,}/)  // Split on double newlines (paragraph breaks)
+    .map(chunk => {
+      const trimmed = chunk.trim();
+      if (!trimmed) return '';
+      
+      // Don't wrap block-level elements in paragraphs
+      if (blocks.test(trimmed)) {
+        return trimmed;
+      }
+      
+      // For inline content, apply line break conversion and wrap in paragraph
+      const processed = trimmed.replace(/\n/g, '<br>');
+      return `<p>${processed}</p>`;
+    })
+    .filter(chunk => chunk) // Remove empty chunks
+    .join('');
 
   // Apply DOMPurify as the final step for sanitization
   html = sanitizeHTML(html);
