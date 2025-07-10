@@ -322,20 +322,8 @@
   @apply absolute left-0 w-6 text-blue-500 font-bold text-right;
 }
 
-.mdx-content ol > li {
-  display: list-item !important;
-  counter-increment: item;
-  @apply mb-1;
-}
-
 .mdx-content li {
   @apply mb-1;
-  display: list-item;
-}
-
-/* Force proper list marker display */
-.mdx-content ol > li::before {
-  content: none !important;
 }
 
 /* Nested list styles */
