@@ -24,6 +24,9 @@ export default function PastePage() {
     "preview",
   );
   
+  // Get the current domain name
+  const domainName = typeof window !== 'undefined' ? window.location.hostname : 'rentri.sh';
+  
   // Encryption state
   const [password, setPassword] = useState("");
   const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
@@ -436,7 +439,7 @@ export default function PastePage() {
             </a>
           </div>
           <div className="mt-2 text-xs text-muted-foreground">
-            Rentri.sh - Markdown Paste Bin
+            {domainName} - Markdown Paste Bin
           </div>
         </div>
       </main>

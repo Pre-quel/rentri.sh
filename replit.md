@@ -156,5 +156,13 @@ Preferred communication style: Simple, everyday language.
   - This prevents any HTML/markdown interpretation inside code blocks
   - **Status:** Code blocks now correctly display HTML tags as plain text
 
+### Feature Updates
+- **July 10, 2025**: Dynamic domain name display
+  - Updated all hardcoded "Rentri.sh" references to dynamically display the current domain name
+  - Modified files: header.tsx, home.tsx, paste.tsx
+  - Now supports multiple domains (never.fish, pyrazol.am, etc.) with automatic detection
+  - Each domain shows its own name in the header and throughout the application
+  - **Status:** Multi-domain support fully implemented
+
 ### Initial Development
 - **June 23, 2025**: Initial setup

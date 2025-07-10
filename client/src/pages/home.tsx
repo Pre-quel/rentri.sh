@@ -23,6 +23,9 @@ export default function Home() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   
+  // Get the current domain name
+  const domainName = typeof window !== 'undefined' ? window.location.hostname : 'rentri.sh';
+  
   // Demo content showcasing enhanced markdown styling
   const demoContent = `# Enhanced Markdown Demo
 
@@ -269,9 +272,9 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
     createPasteMutation.mutate(pasteData);
   };
 
-  const whatContent = `# What is Rentri.sh?
+  const whatContent = `# What is ${domainName}?
 
-**Rentri.sh** is a powerful text sharing platform that combines the best features of popular services like Rentry, Privnote, and CodePen. Whether you need to share code snippets, documentation, or interactive content, Rentri.sh provides a secure and feature-rich environment for all your sharing needs.
+**${domainName}** is a powerful text sharing platform that combines the best features of popular services like Rentry, Privnote, and CodePen. Whether you need to share code snippets, documentation, or interactive content, ${domainName} provides a secure and feature-rich environment for all your sharing needs.
 
 ## 🚀 Key Features
 
@@ -320,9 +323,9 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
 4. **Edit** - Use edit codes to modify content later
 5. **Track** - Monitor versions and changes over time
 
-## 🌟 Why Choose Rentri.sh?
+## 🌟 Why Choose ${domainName}?
 
-Unlike other paste services, Rentri.sh offers:
+Unlike other paste services, ${domainName} offers:
 - **Zero knowledge encryption** - We never see your unencrypted content
 - **Rich media support** - Beyond text, embed interactive elements
 - **Professional features** - Version control, PDF export, custom branding
@@ -332,7 +335,7 @@ Unlike other paste services, Rentri.sh offers:
 > **Experience the next generation of text sharing** - Where security meets functionality, and simplicity meets power.
 `;
 
-  const howContent = `# How to Use Rentri.sh
+  const howContent = `# How to Use ${domainName}
 
 ## Quick Start
 
@@ -815,7 +818,7 @@ Or embed interactive demos:
             </a>
           </div>
           <div className="mt-2 text-xs text-gray-500">
-            Rentri.sh - Markdown Paste Bin
+            {domainName} - Markdown Paste Bin
           </div>
         </div>
       </main>
