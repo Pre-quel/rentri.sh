@@ -1,5 +1,6 @@
 import { run } from '@mdx-js/mdx';
 import * as runtime from 'react/jsx-runtime';
+import { sanitizeHTML } from './sanitizer';
 
 interface CompilationResult {
   success: true;
@@ -73,7 +74,8 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   let codeBlockCounter = 0;
   
   // Replace all code blocks with unique placeholders - use a unique marker that won't be processed
-  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
+  // Updated regex to handle more language types and optional spaces/tabs
+  html = html.replace(/```([a-zA-Z0-9+#-]*)[ \t]*\n([\s\S]*?)```/g, (match, lang, code) => {
     const uniqueId = `CODEBLOCK_${codeBlockCounter++}_${Date.now()}`;
     const placeholder = `\n§§§${uniqueId}§§§\n`; // Add newlines to ensure it's on its own line
     const language = lang || 'text';
@@ -83,10 +85,11 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
     return placeholder;
   });
   
-  // Also protect inline code
+  // Also protect inline code - using negative lookbehind to avoid matching within triple backticks
   const inlineCodeMap = new Map<string, string>();
   let inlineCodeCounter = 0;
-  html = html.replace(/`([^`]+)`/g, (match, code) => {
+  // Use a more robust approach for inline code to avoid conflicts with code blocks
+  html = html.replace(/(?<!`)(`(?!``)([^`]+)`)(?!`)/g, (match, fullMatch, code) => {
     const placeholder = `INLINECODE_PLACEHOLDER_${inlineCodeCounter++}`;
     inlineCodeMap.set(placeholder, `<code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`);
     return placeholder;
@@ -186,8 +189,8 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
   html = html.replace(/==([^=]+)==/g, '<mark>$1</mark>');
 
-  // Restore escaped characters
-  html = html.replace(new RegExp(escapeMarkers, 'g'), '');
+  // Restore escaped characters - keep the backslash to show they were escaped
+  html = html.replace(new RegExp(escapeMarkers, 'g'), '\\');
 
   // Colored text
   html = html.replace(/%(\w+)%\s*([^%]+)\s*%%/g, (match, color, text) => {
@@ -204,7 +207,8 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   // Prepare code blocks data for safe text insertion
   const codeBlocks: CodeBlockData[] = [];
   
-  // Restore code blocks with proper text content handling
+  // Single pass to restore both code blocks and inline code after all placeholders are processed
+  // First, restore code blocks with proper text content handling
   codeBlockMap.forEach((blockData, uniqueId) => {
     const placeholder = `§§§${uniqueId}§§§`;
     const lines = blockData.code.split('\n');
@@ -225,7 +229,7 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
     html = html.replace(placeholder, codeHtml);
   });
   
-  // Restore inline code
+  // Then, restore inline code in the same pass
   inlineCodeMap.forEach((codeHtml, placeholder) => {
     html = html.replace(placeholder, codeHtml);
   });
@@ -302,6 +306,9 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   if (!html.startsWith('<')) {
     html = '<p>' + html + '</p>';
   }
+
+  // Apply DOMPurify as the final step for sanitization
+  html = sanitizeHTML(html);
 
   return { html, codeBlocks };
 }
