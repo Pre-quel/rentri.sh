@@ -5,6 +5,7 @@ import Header from "@/components/header";
 import Editor from "@/components/editor";
 import MDXPreview from "@/components/mdx-preview";
 import VersionHistory from "@/components/version-history";
+import { DecryptDialog } from "@/components/decrypt-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,20 +73,12 @@ export default function EditPage() {
   useEffect(() => {
     if (paste && isAuthorized) {
       if (paste.isEncrypted) {
-        // Server-side encrypted pastes are already decrypted by the server
-        if (paste.encryptionType === 'server') {
-          setTitle(paste.title || "");
-          setContent(paste.content);
-          setIsDecrypted(true);
-          setNeedsDecryption(false);
-        } else {
-          // Client-side encrypted pastes need password
-          setNeedsDecryption(true);
-          const urlPassword = getPasswordFromUrl();
-          if (urlPassword) {
-            setDecryptionPassword(urlPassword);
-            handleDecryption(urlPassword);
-          }
+        // Encrypted pastes need password
+        setNeedsDecryption(true);
+        const urlPassword = getPasswordFromUrl();
+        if (urlPassword) {
+          setDecryptionPassword(urlPassword);
+          handleDecryption(urlPassword);
         }
       } else {
         setTitle(paste.title || "");
@@ -179,8 +172,8 @@ export default function EditPage() {
     let finalTitle = title.trim() || undefined;
     let finalContent = content.trim();
 
-    // If this is a client-encrypted paste, re-encrypt the content
-    if (paste?.isEncrypted && paste?.encryptionType === 'client' && decryptionPassword) {
+    // If this is an encrypted paste, re-encrypt the content
+    if (paste?.isEncrypted && decryptionPassword) {
       try {
         if (finalTitle) {
           const encryptedTitle = encryptContent(finalTitle, decryptionPassword);
@@ -198,7 +191,6 @@ export default function EditPage() {
         return;
       }
     }
-    // Server-encrypted pastes don't need client-side re-encryption
 
     updatePasteMutation.mutate({
       title: finalTitle,
@@ -251,41 +243,28 @@ export default function EditPage() {
   }
 
   // Show decryption screen for encrypted pastes
-  if (needsDecryption && !isDecrypted) {
+  if (needsDecryption && !isDecrypted && paste) {
     return (
       <div className="min-h-screen bg-background">
         <Header onCreateNew={() => setLocation("/")} />
         <main className="container mx-auto px-4 py-8 max-w-6xl">
-          <Card className="max-w-md mx-auto">
-            <CardContent className="pt-6">
-              <h1 className="text-2xl font-bold text-foreground mb-4">
-                🔒 Decrypt Paste
-              </h1>
-              <p className="text-sm text-muted-foreground mb-4">
-                This paste is encrypted. Enter the password to decrypt and edit it.
-              </p>
-              <div className="space-y-4">
-                <Input
-                  placeholder="Enter decryption password"
-                  value={decryptionPassword}
-                  onChange={(e) => setDecryptionPassword(e.target.value)}
-                  type="password"
-                  onKeyDown={(e) => e.key === "Enter" && handleDecryption()}
-                />
-                <div className="flex gap-2">
-                  <Button onClick={() => handleDecryption()} className="flex-1">
-                    Decrypt
-                  </Button>
-                  <Button
-                    onClick={() => setLocation(`/${slug}`)}
-                    variant="outline"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <DecryptDialog
+            title="🔒 Decrypt Paste"
+            description="This paste is encrypted. Enter the password to decrypt and edit it."
+            encryptedContent={paste.content}
+            encryptedTitle={paste.title || null}
+            iv={paste.encryptionIv!}
+            salt={paste.encryptionSalt!}
+            onSuccess={(decryptedContent, decryptedTitle) => {
+              setContent(decryptedContent);
+              setTitle(decryptedTitle || "");
+              setIsDecrypted(true);
+              setNeedsDecryption(false);
+              setDecryptionPassword(getPasswordFromUrl() || "");
+            }}
+            onCancel={() => setLocation(`/${slug}`)}
+            initialPassword={decryptionPassword}
+          />
         </main>
       </div>
     );

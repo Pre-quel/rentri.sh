@@ -6,7 +6,6 @@ import {
 import { db } from "./db";
 import { eq, lt, desc, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { encryptContentServer, decryptContentServer } from "./crypto";
 import crypto from "crypto";
 
 export interface IStorage {
@@ -79,71 +78,18 @@ export class DatabaseStorage implements IStorage {
       return undefined;
     }
     
-    // Decrypt server-encrypted content before returning
-    let decryptedPaste = { ...paste };
-    if (paste.isEncrypted && paste.encryptionType === 'server') {
-      try {
-        // Decrypt content
-        const decryptedContent = decryptContentServer({
-          encryptedContent: paste.content,
-          iv: paste.encryptionIv!,
-          salt: paste.encryptionSalt!
-        });
-        
-        if (decryptedContent) {
-          decryptedPaste.content = decryptedContent;
-        }
-        
-        // Decrypt title if it exists
-        if (paste.title) {
-          const decryptedTitle = decryptContentServer({
-            encryptedContent: paste.title,
-            iv: paste.encryptionIv!,
-            salt: paste.encryptionSalt!
-          });
-          
-          if (decryptedTitle) {
-            decryptedPaste.title = decryptedTitle;
-          }
-        }
-      } catch (error) {
-        console.error('Failed to decrypt server-encrypted paste:', error);
-        // Return the paste as-is if decryption fails
-      }
-    }
-    
     // Increment view count
     await db.update(pastes)
       .set({ viewCount: paste.viewCount + 1 })
       .where(eq(pastes.slug, slug));
     
-    return { ...decryptedPaste, viewCount: paste.viewCount + 1 };
+    return { ...paste, viewCount: paste.viewCount + 1 };
   }
 
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {
     const slug = insertPaste.slug || nanoid(8);
     
     let pasteData = { ...insertPaste, slug, versionCount: 1 };
-    
-    // Handle server-side encryption
-    if (insertPaste.isEncrypted && insertPaste.encryptionType === 'server') {
-      try {
-        // Encrypt content
-        const encryptedContent = encryptContentServer(insertPaste.content);
-        pasteData.content = encryptedContent.encryptedContent;
-        pasteData.encryptionIv = encryptedContent.iv;
-        pasteData.encryptionSalt = encryptedContent.salt;
-        
-        // Encrypt title if it exists
-        if (insertPaste.title) {
-          const encryptedTitle = encryptContentServer(insertPaste.title);
-          pasteData.title = encryptedTitle.encryptedContent;
-        }
-      } catch (error) {
-        console.error('Failed to encrypt paste:', error);
-        throw new Error('Encryption failed');
-      }
-    }
     
     // Create paste and initial version in a transaction
     const [paste] = await db
@@ -158,7 +104,7 @@ export class DatabaseStorage implements IStorage {
       title: pasteData.title,
       content: pasteData.content,
       isEncrypted: pasteData.isEncrypted,
-      encryptionType: pasteData.encryptionType,
+
       encryptionIv: pasteData.encryptionIv,
       encryptionSalt: pasteData.encryptionSalt,
       changeDescription: "Initial version"
@@ -187,26 +133,6 @@ export class DatabaseStorage implements IStorage {
     }
 
     let finalUpdateData = { ...updateData };
-    
-    // Handle server-side encryption for updates
-    if (existingPaste.isEncrypted && existingPaste.encryptionType === 'server') {
-      try {
-        // Encrypt content if provided
-        if (updateData.content) {
-          const encryptedContent = encryptContentServer(updateData.content);
-          finalUpdateData.content = encryptedContent.encryptedContent;
-        }
-        
-        // Encrypt title if provided
-        if (updateData.title) {
-          const encryptedTitle = encryptContentServer(updateData.title);
-          finalUpdateData.title = encryptedTitle.encryptedContent;
-        }
-      } catch (error) {
-        console.error('Failed to encrypt updated paste:', error);
-        throw new Error('Encryption failed during update');
-      }
-    }
 
     // Increment version count and update paste
     const newVersionNumber = existingPaste.versionCount + 1;
@@ -232,7 +158,7 @@ export class DatabaseStorage implements IStorage {
       title: finalUpdateData.title || existingPaste.title,
       content: finalUpdateData.content || existingPaste.content,
       isEncrypted: existingPaste.isEncrypted,
-      encryptionType: existingPaste.encryptionType,
+
       encryptionIv: finalUpdateData.encryptionIv || existingPaste.encryptionIv,
       encryptionSalt: finalUpdateData.encryptionSalt || existingPaste.encryptionSalt,
       changeDescription: changeDescription || "Content updated"
@@ -279,37 +205,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(pasteVersions.pasteId, paste.id))
       .orderBy(desc(pasteVersions.versionNumber));
 
-    // Decrypt server-encrypted versions if needed
-    return versions.map(version => {
-      if (version.isEncrypted && version.encryptionType === 'server') {
-        try {
-          const decryptedContent = decryptContentServer({
-            encryptedContent: version.content,
-            iv: version.encryptionIv!,
-            salt: version.encryptionSalt!
-          });
-
-          let decryptedTitle = version.title;
-          if (version.title) {
-            decryptedTitle = decryptContentServer({
-              encryptedContent: version.title,
-              iv: version.encryptionIv!,
-              salt: version.encryptionSalt!
-            }) || version.title;
-          }
-
-          return {
-            ...version,
-            content: decryptedContent || version.content,
-            title: decryptedTitle
-          };
-        } catch (error) {
-          console.error('Failed to decrypt version:', error);
-          return version;
-        }
-      }
-      return version;
-    });
+    return versions;
   }
 
   async getPasteVersion(slug: string, versionNumber: number, editCode: string): Promise<PasteVersion | null> {
@@ -331,34 +227,6 @@ export class DatabaseStorage implements IStorage {
 
     if (!version) {
       return null;
-    }
-
-    // Decrypt if needed
-    if (version.isEncrypted && version.encryptionType === 'server') {
-      try {
-        const decryptedContent = decryptContentServer({
-          encryptedContent: version.content,
-          iv: version.encryptionIv!,
-          salt: version.encryptionSalt!
-        });
-
-        let decryptedTitle = version.title;
-        if (version.title) {
-          decryptedTitle = decryptContentServer({
-            encryptedContent: version.title,
-            iv: version.encryptionIv!,
-            salt: version.encryptionSalt!
-          }) || version.title;
-        }
-
-        return {
-          ...version,
-          content: decryptedContent || version.content,
-          title: decryptedTitle
-        };
-      } catch (error) {
-        console.error('Failed to decrypt version:', error);
-      }
     }
 
     return version;
@@ -385,23 +253,7 @@ export class DatabaseStorage implements IStorage {
     let encryptionIv = version.encryptionIv;
     let encryptionSalt = version.encryptionSalt;
 
-    // Re-encrypt if the paste uses server-side encryption
-    if (currentPaste.isEncrypted && currentPaste.encryptionType === 'server') {
-      try {
-        const encryptedContent = encryptContentServer(version.content);
-        rollbackContent = encryptedContent.encryptedContent;
-        encryptionIv = encryptedContent.iv;
-        encryptionSalt = encryptedContent.salt;
 
-        if (version.title) {
-          const encryptedTitle = encryptContentServer(version.title);
-          rollbackTitle = encryptedTitle.encryptedContent;
-        }
-      } catch (error) {
-        console.error('Failed to encrypt rollback content:', error);
-        return null;
-      }
-    }
 
     // Update paste with rollback content
     const [updatedPaste] = await db
@@ -428,7 +280,7 @@ export class DatabaseStorage implements IStorage {
       title: rollbackTitle,
       content: rollbackContent,
       isEncrypted: currentPaste.isEncrypted,
-      encryptionType: currentPaste.encryptionType,
+
       encryptionIv,
       encryptionSalt,
       changeDescription: changeDescription || `Rolled back to version ${versionNumber}`

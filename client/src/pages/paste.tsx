@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import Header from "@/components/header";
 import MDXPreview from "@/components/mdx-preview";
 import Editor from "@/components/editor";
+import { DecryptDialog } from "@/components/decrypt-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "@/lib/icons";
@@ -31,7 +32,6 @@ export default function PastePage() {
   const [password, setPassword] = useState("");
   const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
   const [decryptedTitle, setDecryptedTitle] = useState<string | null>(null);
-  const [decryptionError, setDecryptionError] = useState<string | null>(null);
   const [showPasswordInput, setShowPasswordInput] = useState(false);
 
   const {
@@ -49,21 +49,43 @@ export default function PastePage() {
 
     // Check if paste is encrypted
     if (paste.isEncrypted) {
-      // Server-side encrypted pastes are already decrypted by the server
-      if (paste.encryptionType === 'server') {
-        setDecryptedContent(paste.content);
-        setDecryptedTitle(paste.title || null);
-      } else {
-        // Client-side encrypted pastes need password
-        const urlPassword = getPasswordFromUrl();
-        if (urlPassword) {
-          setPassword(urlPassword);
-          attemptDecryption(urlPassword);
-          // Clear password from URL for security
-          clearPasswordFromUrl();
-        } else {
+      // Check for password in URL
+      const urlPassword = getPasswordFromUrl();
+      if (urlPassword) {
+        setPassword(urlPassword);
+        // Try to decrypt with URL password
+        try {
+          const decryptedContentResult = decryptContent({
+            encryptedContent: paste.content,
+            iv: paste.encryptionIv!,
+            salt: paste.encryptionSalt!,
+            password: urlPassword,
+          });
+
+          if (decryptedContentResult) {
+            setDecryptedContent(decryptedContentResult);
+            
+            // Decrypt title if it exists
+            if (paste.title) {
+              const decryptedTitleResult = decryptContent({
+                encryptedContent: paste.title,
+                iv: paste.encryptionIv!,
+                salt: paste.encryptionSalt!,
+                password: urlPassword,
+              });
+              setDecryptedTitle(decryptedTitleResult);
+            }
+            
+            setShowPasswordInput(false);
+            clearPasswordFromUrl();
+          } else {
+            setShowPasswordInput(true);
+          }
+        } catch (error) {
           setShowPasswordInput(true);
         }
+      } else {
+        setShowPasswordInput(true);
       }
     } else {
       // Not encrypted, use content directly
@@ -71,58 +93,6 @@ export default function PastePage() {
       setDecryptedTitle(paste.title || null);
     }
   }, [paste]);
-
-  const attemptDecryption = (decryptPassword: string) => {
-    if (!paste || !paste.isEncrypted || !paste.encryptionIv || !paste.encryptionSalt) {
-      return;
-    }
-
-    try {
-      // Decrypt content
-      const decryptedContentResult = decryptContent({
-        encryptedContent: paste.content,
-        iv: paste.encryptionIv,
-        salt: paste.encryptionSalt,
-        password: decryptPassword,
-      });
-
-      if (decryptedContentResult) {
-        setDecryptedContent(decryptedContentResult);
-        setDecryptionError(null);
-        setShowPasswordInput(false);
-
-        // Decrypt title if it exists
-        if (paste.title) {
-          const decryptedTitleResult = decryptContent({
-            encryptedContent: paste.title,
-            iv: paste.encryptionIv,
-            salt: paste.encryptionSalt,
-            password: decryptPassword,
-          });
-          setDecryptedTitle(decryptedTitleResult);
-        }
-
-        toast({
-          title: "Paste decrypted successfully!",
-          description: "The encrypted content has been unlocked.",
-        });
-      } else {
-        setDecryptionError("Invalid password. Please check your password and try again.");
-        setShowPasswordInput(true);
-      }
-    } catch (error) {
-      setDecryptionError("Failed to decrypt paste. The password may be incorrect.");
-      setShowPasswordInput(true);
-    }
-  };
-
-  const handlePasswordSubmit = () => {
-    if (!password.trim()) {
-      setDecryptionError("Please enter a password.");
-      return;
-    }
-    attemptDecryption(password.trim());
-  };
 
   const displayContent = decryptedContent || paste?.content || "";
   const displayTitle = decryptedTitle || paste?.title || "";
@@ -224,62 +194,19 @@ export default function PastePage() {
       <div className="min-h-screen bg-background">
         <Header onCreateNew={() => setLocation("/")} />
         <main className="container mx-auto px-4 py-8 max-w-6xl">
-          <Card className="max-w-md mx-auto">
-            <CardContent className="pt-6">
-              <div className="flex mb-4 gap-2 items-center">
-                <Lock className="h-6 w-6 text-secondary" />
-                <h1 className="text-xl font-bold text-foreground">
-                  Encrypted Paste
-                </h1>
-              </div>
-              
-              <p className="text-sm text-muted-foreground mb-4">
-                This paste is encrypted and requires a password to view. Enter the password to decrypt the content.
-              </p>
-              
-              {decryptionError && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {decryptionError}
-                  </AlertDescription>
-                </Alert>
-              )}
-              
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium mb-2 text-foreground">
-                    Password
-                  </label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="Enter password to decrypt..."
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handlePasswordSubmit()}
-                    className="bg-background border-border"
-                  />
-                </div>
-                
-                <div className="flex space-x-2">
-                  <Button
-                    onClick={handlePasswordSubmit}
-                    className="flex-1"
-                  >
-                    <Unlock className="h-4 w-4 mr-2" />
-                    Decrypt
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setLocation("/")}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <DecryptDialog
+            encryptedContent={paste.content}
+            encryptedTitle={paste.title || null}
+            iv={paste.encryptionIv!}
+            salt={paste.encryptionSalt!}
+            onSuccess={(decryptedContent, decryptedTitle) => {
+              setDecryptedContent(decryptedContent);
+              setDecryptedTitle(decryptedTitle || null);
+              setShowPasswordInput(false);
+            }}
+            onCancel={() => setLocation("/")}
+            initialPassword={password}
+          />
         </main>
       </div>
     );

@@ -10,7 +10,6 @@ export const pastes = pgTable("pastes", {
   editCode: text("edit_code"),
   // Encryption metadata
   isEncrypted: boolean("is_encrypted").default(false).notNull(),
-  encryptionType: text("encryption_type"), // "client" or "server"
   encryptionIv: text("encryption_iv"), // Initialization vector for AES
   encryptionSalt: text("encryption_salt"), // Salt for key derivation  
   // Security features
@@ -33,7 +32,6 @@ export const pasteVersions = pgTable("paste_versions", {
   content: text("content").notNull(), // Version content
   // Encryption metadata (inherited from parent paste)
   isEncrypted: boolean("is_encrypted").default(false).notNull(),
-  encryptionType: text("encryption_type"),
   encryptionIv: text("encryption_iv"),
   encryptionSalt: text("encryption_salt"),
   // Version metadata
@@ -50,7 +48,6 @@ export const insertPasteSchema = createInsertSchema(pastes).pick({
   slug: true,
   editCode: true,
   isEncrypted: true,
-  encryptionType: true,
   encryptionIv: true,
   encryptionSalt: true,
   expiresAt: true,
@@ -134,7 +131,6 @@ export const insertPasteVersionSchema = createInsertSchema(pasteVersions).pick({
   title: true,
   content: true,
   isEncrypted: true,
-  encryptionType: true,
   encryptionIv: true,
   encryptionSalt: true,
   changeDescription: true,
@@ -149,7 +145,6 @@ export const insertPasteVersionSchema = createInsertSchema(pasteVersions).pick({
     .min(1, "Content is required")
     .max(1024 * 1024, "Content cannot exceed 1MB"),
   isEncrypted: z.boolean().default(false).optional(),
-  encryptionType: z.enum(["client", "server"]).optional(),
   encryptionIv: z.string()
     .max(100, "Encryption IV too long")
     .regex(/^[A-Za-z0-9+/=]*$/, "Invalid encryption IV format")

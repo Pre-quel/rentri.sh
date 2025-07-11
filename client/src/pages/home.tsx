@@ -140,7 +140,6 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
   
   // Security options
   const [isEncrypted, setIsEncrypted] = useState(false);
-  const [encryptionType, setEncryptionType] = useState<"client" | "server">("server");
   const [customPassword, setCustomPassword] = useState("");
   const [expiration, setExpiration] = useState("");
   const [maxViews, setMaxViews] = useState("");
@@ -152,7 +151,6 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
       slug?: string;
       editCode?: string;
       isEncrypted?: boolean;
-      encryptionType?: "client" | "server";
       encryptionIv?: string;
       encryptionSalt?: string;
       expiresAt?: string;
@@ -167,8 +165,8 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
         description: `Your paste is available at /${paste.slug}`,
       });
       
-      // If client-encrypted, add password to URL for sharing
-      if (variables.isEncrypted && variables.encryptionType === "client" && customPassword) {
+      // If encrypted, add password to URL for sharing
+      if (variables.isEncrypted && customPassword) {
         setPasswordInUrl(customPassword);
       }
       
@@ -199,37 +197,27 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
 
     // Handle encryption if enabled
     if (isEncrypted) {
-      if (encryptionType === "client") {
-        // Client-side encryption (existing behavior)
-        const password = customPassword || generateUrlSafeKey();
-        
-        // Encrypt content
-        const contentEncryption = encryptContent(finalContent, password);
-        finalContent = contentEncryption.encryptedContent;
-        
-        // Encrypt title if provided
-        if (finalTitle) {
-          const titleEncryption = encryptContent(finalTitle, password);
-          finalTitle = titleEncryption.encryptedContent;
-        }
-        
-        encryptionData = {
-          isEncrypted: true,
-          encryptionType: "client",
-          encryptionIv: contentEncryption.iv,
-          encryptionSalt: contentEncryption.salt,
-        };
-        
-        // Store password for URL sharing
-        if (!customPassword) {
-          setCustomPassword(password);
-        }
-      } else {
-        // Server-side encryption (seamless - no password needed)
-        encryptionData = {
-          isEncrypted: true,
-          encryptionType: "server",
-        };
+      const password = customPassword || generateUrlSafeKey();
+      
+      // Encrypt content
+      const contentEncryption = encryptContent(finalContent, password);
+      finalContent = contentEncryption.encryptedContent;
+      
+      // Encrypt title if provided
+      if (finalTitle) {
+        const titleEncryption = encryptContent(finalTitle, password);
+        finalTitle = titleEncryption.encryptedContent;
+      }
+      
+      encryptionData = {
+        isEncrypted: true,
+        encryptionIv: contentEncryption.iv,
+        encryptionSalt: contentEncryption.salt,
+      };
+      
+      // Store password for URL sharing
+      if (!customPassword) {
+        setCustomPassword(password);
       }
     }
 
@@ -630,66 +618,12 @@ Or embed interactive demos:
               <h3 className="text-sm font-medium mb-3 text-foreground">Security Options</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Encryption Toggle */}
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="encrypt"
-                    checked={isEncrypted}
-                    onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
-                  />
-                  <label
-                    htmlFor="encrypt"
-                    className="text-sm font-medium text-foreground"
-                  >
-                    Encrypt paste
-                  </label>
-                </div>
-                
-                {/* Encryption Type Selection */}
+                {/* Custom Password (shown when encryption is enabled) */}
                 {isEncrypted && (
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-2 text-foreground">
-                      Encryption Type
-                    </label>
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="radio"
-                          id="server-encrypt"
-                          name="encryptionType"
-                          value="server"
-                          checked={encryptionType === "server"}
-                          onChange={(e) => setEncryptionType(e.target.value as "server" | "client")}
-                          className="text-blue-600"
-                        />
-                        <label htmlFor="server-encrypt" className="text-sm text-gray-700 dark:text-gray-300">
-                          <span className="font-medium">Seamless encryption</span> - No password needed (recommended)
-                        </label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="radio"
-                          id="client-encrypt"
-                          name="encryptionType"
-                          value="client"
-                          checked={encryptionType === "client"}
-                          onChange={(e) => setEncryptionType(e.target.value as "server" | "client")}
-                          className="text-blue-600"
-                        />
-                        <label htmlFor="client-encrypt" className="text-sm text-gray-700 dark:text-gray-300">
-                          <span className="font-medium">Password encryption</span> - Requires password to view
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                
-                {/* Custom Password (only for client encryption) */}
-                {isEncrypted && encryptionType === "client" && (
                   <div>
                     <label
                       htmlFor="password"
-                      className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
+                      className="block text-sm font-medium mb-1 text-foreground"
                     >
                       Password (optional)
                     </label>
@@ -699,7 +633,7 @@ Or embed interactive demos:
                       value={customPassword}
                       onChange={(e) => setCustomPassword(e.target.value)}
                       type="password"
-                      className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                      className="bg-background border-border"
                     />
                   </div>
                 )}
