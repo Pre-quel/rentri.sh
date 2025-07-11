@@ -548,8 +548,51 @@ Or embed interactive demos:
           </div>
           
           {isEncrypted && (
-            <div className="ml-6 text-xs text-blue-600 dark:text-blue-400">
-              Content will be encrypted in your browser before uploading
+            <div className="ml-6 space-y-3">
+              <div className="text-xs text-blue-600 dark:text-blue-400">
+                Content will be encrypted in your browser before uploading
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex-1 max-w-md">
+                  <label
+                    htmlFor="password-main"
+                    className="block text-sm font-medium mb-1 text-foreground"
+                  >
+                    Encryption Password
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="password-main"
+                      placeholder="Enter password or generate one"
+                      value={customPassword}
+                      onChange={(e) => setCustomPassword(e.target.value)}
+                      type="text"
+                      className="bg-background border-border flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const newPassword = generateUrlSafeKey();
+                        setCustomPassword(newPassword);
+                        toast({
+                          title: "Password generated",
+                          description: "Save this password - you'll need it to decrypt the paste!",
+                        });
+                      }}
+                    >
+                      Generate
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {customPassword ? 
+                      "✓ Password set. It will be included in the share URL." : 
+                      "Generate or enter a password to encrypt your paste"
+                    }
+                  </p>
+                </div>
+              </div>
             </div>
           )}
           

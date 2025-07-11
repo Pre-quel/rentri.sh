@@ -140,6 +140,14 @@ Preferred communication style: Simple, everyday language.
   - Fixed: Password now correctly included in redirect URL after updating encrypted pastes
   - **Status:** Security vulnerability patched, edit flow working correctly
 
+- **January 12, 2025**: Improved encryption password UX
+  - Fixed: Password field was hidden in advanced options, confusing users about where to set/find passwords
+  - Added: Password field now shows immediately when encryption is selected
+  - Added: Generate button to create secure passwords before submitting
+  - Changed: Password field to visible text so users can see what they're typing
+  - Added: Clear status messages about password usage
+  - **Status:** Encryption flow is now more intuitive and user-friendly
+
 - **July 6, 2025**: Fixed markdown list parsing issues
   - Fixed: Unordered lists with italic text now parse correctly
   - Fixed: Ordered lists not incrementing (showing all as "1.")
