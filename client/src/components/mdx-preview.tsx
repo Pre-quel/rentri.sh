@@ -152,7 +152,7 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   // Special handling for iframe content - render full-width without padding
   if (isIframe) {
     return (
-      <div className="h-full bg-white dark:bg-gray-800 w-full overflow-auto">
+      <div className="h-full bg-white dark:bg-gray-800 w-full">
         <div 
           className="w-full h-full"
           dangerouslySetInnerHTML={{ __html: (compiledContent as any).html }}
@@ -163,7 +163,7 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
 
   // Regular markdown content with padding
   return (
-    <div className="p-4 overflow-auto h-full bg-white dark:bg-gray-800">
+    <div className="p-4 h-full bg-white dark:bg-gray-800">
       <div 
         ref={contentRef}
         className="mdx-content text-gray-900 dark:text-gray-100"
