@@ -458,7 +458,8 @@ Or embed interactive demos:
         setIsEncrypted(false);
       }} />
       
-      <main className="flex-1 container mx-auto px-4 flex flex-col overflow-hidden max-w-6xl py-4">
+      <main className="flex-1 flex flex-col overflow-hidden pb-16 sm:pb-0">
+        <div className="flex-1 container mx-auto px-4 flex flex-col max-w-6xl py-2 sm:py-4">
         {/* Encrypted URL Display */}
         {createdEncryptedUrl && (
           <div className="mb-8 p-4 sm:p-8 bg-card border border-border rounded-lg max-w-3xl mx-auto">
@@ -621,44 +622,41 @@ Or embed interactive demos:
         </div>
         )}
 
-        {/* Security & Metadata Toggle */}
-        {!createdEncryptedUrl && (
-        <div className="mt-2 space-y-2">
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="encrypt-main"
-              checked={isEncrypted}
-              onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
-            />
-            <label
-              htmlFor="encrypt-main"
-              className="text-sm font-medium text-foreground cursor-pointer"
-            >
-              🔒 Encrypt
-            </label>
-          </div>
-          
-          {isEncrypted && (
-            <div className="ml-0 sm:ml-6 mt-3 space-y-3">
-              <div className="text-xs text-blue-600 dark:text-blue-400 px-2 sm:px-0">
-                Content will be encrypted in your browser before uploading
+        {/* Mobile Options Modal Overlay */}
+        {!createdEncryptedUrl && showMetadata && (
+        <div className="sm:hidden fixed inset-0 z-50 bg-background/80 backdrop-blur-sm" onClick={() => setShowMetadata(false)}>
+          <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border rounded-t-lg p-4 max-h-[70vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="w-12 h-1 bg-border rounded-full mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-4">Options</h3>
+            <div className="space-y-4">
+              {/* Encryption Toggle */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="encrypt-mobile"
+                  checked={isEncrypted}
+                  onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
+                />
+                <label
+                  htmlFor="encrypt-mobile"
+                  className="text-sm font-medium text-foreground cursor-pointer"
+                >
+                  🔒 Encrypt this paste
+                </label>
               </div>
-              <div className="px-2 sm:px-0">
-                <div className="w-full">
-                  <label
-                    htmlFor="password-main"
-                    className="block text-sm font-medium mb-2 text-foreground"
-                  >
-                    Encryption Password
+              
+              {/* Encryption Password */}
+              {isEncrypted && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-foreground">
+                    Password
                   </label>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex gap-2">
                     <Input
-                      id="password-main"
-                      placeholder="Enter password or generate one"
+                      placeholder="Password"
                       value={customPassword}
                       onChange={(e) => setCustomPassword(e.target.value)}
                       type="text"
-                      className="bg-background border-border flex-1 min-h-[44px] text-base"
+                      className="flex-1 h-10"
                     />
                     <Button
                       type="button"
@@ -669,15 +667,123 @@ Or embed interactive demos:
                         setCustomPassword(newPassword);
                         toast({
                           title: "Password generated",
-                          description: "Save this password - you'll need it to decrypt the paste!",
+                          description: "It will be included in the share URL",
                         });
                       }}
-                      className="w-full sm:w-auto min-h-[44px] px-6"
                     >
                       Generate
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">
+                </div>
+              )}
+              
+              {/* Title */}
+              <div>
+                <label className="text-sm font-medium text-foreground">
+                  Title (optional)
+                </label>
+                <Input
+                  placeholder="Enter title..."
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="h-10 mt-1"
+                />
+              </div>
+              
+              {/* Custom URL */}
+              <div>
+                <label className="text-sm font-medium text-foreground">
+                  Custom URL (optional)
+                </label>
+                <Input
+                  placeholder="custom-url"
+                  value={customUrl}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  className="h-10 mt-1"
+                />
+              </div>
+              
+              {/* Edit Code */}
+              <div>
+                <label className="text-sm font-medium text-foreground">
+                  Edit Code (optional)
+                </label>
+                <Input
+                  placeholder="Leave empty for auto"
+                  value={editCode}
+                  onChange={(e) => setEditCode(e.target.value)}
+                  className="h-10 mt-1"
+                />
+              </div>
+              
+              <Button
+                onClick={() => setShowMetadata(false)}
+                variant="outline"
+                className="w-full mt-4"
+              >
+                Done
+              </Button>
+            </div>
+          </div>
+        </div>
+        )}
+
+        {/* Desktop Options - Always visible on desktop */}
+        {!createdEncryptedUrl && (
+        <div className="hidden sm:block space-y-2">
+          <div className="flex items-center space-x-2 mt-3">
+            <Checkbox
+              id="encrypt-desktop"
+              checked={isEncrypted}
+              onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
+            />
+            <label
+              htmlFor="encrypt-desktop"
+              className="text-sm font-medium text-foreground cursor-pointer"
+            >
+              🔒 Encrypt this paste
+            </label>
+          </div>
+          
+          {isEncrypted && (
+            <div className="ml-6 mt-3 space-y-3">
+              <div className="text-xs text-blue-600 dark:text-blue-400">
+                Content will be encrypted in your browser before uploading
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex-1 max-w-md">
+                  <label
+                    htmlFor="password-desktop"
+                    className="block text-sm font-medium mb-1 text-foreground"
+                  >
+                    Encryption Password
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="password-desktop"
+                      placeholder="Enter password or generate one"
+                      value={customPassword}
+                      onChange={(e) => setCustomPassword(e.target.value)}
+                      type="text"
+                      className="bg-background border-border flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const newPassword = generateUrlSafeKey();
+                        setCustomPassword(newPassword);
+                        toast({
+                          title: "Password generated",
+                          description: "Save this password - you'll need it to decrypt the paste!",
+                        });
+                      }}
+                    >
+                      Generate
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
                     {customPassword ? 
                       "✓ Password set. It will be included in the share URL." : 
                       "Generate or enter a password to encrypt your paste"
@@ -689,7 +795,7 @@ Or embed interactive demos:
           )}
           
           <button
-            className="text-blue-500 hover:text-blue-600 text-sm"
+            className="text-blue-500 hover:text-blue-600 text-sm mt-2"
             onClick={() => setShowMetadata(!showMetadata)}
           >
             + Advanced Options
@@ -697,9 +803,9 @@ Or embed interactive demos:
         </div>
         )}
 
-        {/* Metadata Section */}
+        {/* Desktop Metadata Section */}
         {!createdEncryptedUrl && showMetadata && (
-          <div className="mt-4 p-4 bg-muted border border-border">
+          <div className="hidden sm:block mt-4 p-4 bg-muted border border-border">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label
@@ -828,9 +934,33 @@ Or embed interactive demos:
           </div>
         )}
 
-        {/* Bottom Actions */}
+        {/* Mobile Actions - Always at bottom on mobile */}
         {!createdEncryptedUrl && (
-        <div className="mt-3 flex flex-wrap gap-3 items-center">
+        <div className="sm:hidden fixed bottom-0 left-0 right-0 bg-background border-t border-border p-3 flex gap-3 z-40">
+          <Button
+            onClick={handleSave}
+            disabled={createPasteMutation.isPending || !content.trim()}
+            variant="default"
+            size="default"
+            className="flex-1 h-11"
+          >
+            {createPasteMutation.isPending ? "Creating..." : "Go"}
+          </Button>
+          
+          <Button
+            onClick={() => setShowMetadata(!showMetadata)}
+            variant="outline"
+            size="default"
+            className="h-11"
+          >
+            Options
+          </Button>
+        </div>
+        )}
+        
+        {/* Desktop Actions */}
+        {!createdEncryptedUrl && (
+        <div className="hidden sm:flex mt-3 flex-wrap gap-3 items-center">
           <Button
             onClick={handleSave}
             disabled={createPasteMutation.isPending || !content.trim()}
@@ -841,8 +971,9 @@ Or embed interactive demos:
             {createPasteMutation.isPending ? "Creating..." : "Go"}
           </Button>
           
+          {/* Desktop custom inputs */}
           {(activeTab === "text" || activeTab === "preview") && (
-          <div className="hidden sm:flex gap-3">
+          <div className="flex gap-3">
             <Input
               placeholder="Custom edit code"
               value={editCode}
@@ -898,6 +1029,7 @@ Or embed interactive demos:
           </div>
         </div>
         )}
+        </div>
       </main>
     </div>
   );
