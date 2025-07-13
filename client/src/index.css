@@ -35,34 +35,34 @@
 }
 
 .dark {
-  --background: 210 11% 8%; /* #1A1D21 */
-  --foreground: 0 0% 95%; /* #F2F2F2 */
-  --muted: 210 11% 15%; /* #24282D */
-  --muted-foreground: 0 0% 70%; /* #B3B3B3 */
-  --popover: 210 11% 8%;
-  --popover-foreground: 0 0% 95%;
-  --card: 210 11% 10%; /* #1C2026 */
-  --card-foreground: 0 0% 95%;
-  --border: 210 11% 20%; /* #2F3439 */
-  --input: 210 11% 15%;
-  --primary: 0 0% 95%;
-  --primary-foreground: 210 11% 8%;
-  --secondary: 210 78% 57%;
+  --background: 0 0% 8%; /* #141414 - Deep black */
+  --foreground: 280 15% 90%; /* #E8E5F0 - Light purple-gray */
+  --muted: 280 10% 15%; /* #252128 - Dark purple-gray */
+  --muted-foreground: 280 10% 70%; /* #B3AAB8 - Muted purple-gray */
+  --popover: 0 0% 8%;
+  --popover-foreground: 280 15% 90%;
+  --card: 280 10% 10%; /* #1A181B - Slightly purple black */
+  --card-foreground: 280 15% 90%;
+  --border: 280 20% 25%; /* #362E3E - Purple border */
+  --input: 280 10% 15%;
+  --primary: 280 60% 60%; /* #AA66CC - Purple primary */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 270 50% 50%; /* #8066CC - Deeper purple */
   --secondary-foreground: 0 0% 100%;
-  --accent: 210 11% 15%;
-  --accent-foreground: 0 0% 95%;
+  --accent: 280 20% 20%; /* #362E3E - Dark purple accent */
+  --accent-foreground: 280 15% 90%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 95%;
-  --ring: 210 78% 57%;
-  --code-bg: 210 11% 12%; /* #1F2328 */
-  --sidebar-background: 210 11% 6%;
-  --sidebar-foreground: 0 0% 95%;
-  --sidebar-primary: 0 0% 95%;
-  --sidebar-primary-foreground: 210 11% 6%;
-  --sidebar-accent: 210 11% 12%;
-  --sidebar-accent-foreground: 0 0% 95%;
-  --sidebar-border: 210 11% 20%;
-  --sidebar-ring: 210 78% 57%;
+  --ring: 280 60% 60%; /* Purple ring */
+  --code-bg: 280 10% 12%; /* #1F1B21 - Dark purple code bg */
+  --sidebar-background: 0 0% 6%;
+  --sidebar-foreground: 280 15% 90%;
+  --sidebar-primary: 280 60% 60%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 280 10% 12%;
+  --sidebar-accent-foreground: 280 15% 90%;
+  --sidebar-border: 280 20% 25%;
+  --sidebar-ring: 280 60% 60%;
 }
 
 @layer base {
@@ -251,12 +251,12 @@
 
 /* Enhanced Blockquotes */
 .custom-blockquote {
-  @apply relative pl-6 py-3 my-6 border-l-4 border-blue-500 bg-blue-50 dark:bg-blue-950/20 rounded-r-lg;
+  @apply relative pl-6 py-3 my-6 border-l-4 border-purple-500 bg-purple-50 dark:bg-purple-950/20 rounded-r-lg;
 }
 
 .custom-blockquote::before {
   content: '"';
-  @apply absolute left-2 -top-2 text-4xl text-blue-400 font-serif;
+  @apply absolute left-2 -top-2 text-4xl text-purple-400 font-serif;
 }
 
 .custom-blockquote p {
@@ -265,7 +265,7 @@
 
 /* Nested blockquotes */
 .custom-blockquote .custom-blockquote {
-  @apply ml-4 mt-4 border-l-blue-400 bg-blue-100/50 dark:bg-blue-900/20;
+  @apply ml-4 mt-4 border-l-purple-400 bg-purple-100/50 dark:bg-purple-900/20;
 }
 
 /* Enhanced Tables */
@@ -308,7 +308,7 @@
 
 .mdx-content ul li::before {
   content: '▸';
-  @apply absolute left-0 text-blue-500 font-bold;
+  @apply absolute left-0 text-purple-500 font-bold;
 }
 
 .mdx-content ol {
@@ -323,7 +323,7 @@
 
 .mdx-content ol li::before {
   content: counter(list-counter) '.';
-  @apply absolute left-0 w-6 text-blue-500 font-bold text-right;
+  @apply absolute left-0 w-6 text-purple-500 font-bold text-right;
 }
 
 .mdx-content li {
