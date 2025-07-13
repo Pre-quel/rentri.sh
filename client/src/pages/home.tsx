@@ -605,7 +605,7 @@ Or embed interactive demos:
 
         {/* Content Area */}
         {!createdEncryptedUrl && (
-        <div className="bg-card border border-border flex-1 overflow-hidden flex flex-col">
+        <div className="bg-card border border-border flex-1 flex flex-col">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
             <Editor content={content} onChange={setContent} />
