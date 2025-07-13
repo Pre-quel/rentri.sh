@@ -293,7 +293,7 @@ export default function PastePage() {
 
         {/* Content Area */}
         <div
-          className={`${isIframeContent ? "w-full" : "bg-card border border-border"} overflow-y-auto`}
+          className={`${isIframeContent ? "w-full" : "bg-card border border-border"}`}
           style={{ height: '60vh' }}
           id="paste-content"
         >
