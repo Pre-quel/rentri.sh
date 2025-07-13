@@ -458,8 +458,8 @@ Or embed interactive demos:
         setIsEncrypted(false);
       }} />
       
-      <main className="flex-1 flex flex-col overflow-hidden pb-16 sm:pb-0">
-        <div className="flex-1 container mx-auto px-4 flex flex-col max-w-6xl py-2 sm:py-4">
+      <main className="flex-1 flex flex-col pb-16 sm:pb-0">
+        <div className="flex-1 container mx-auto px-4 flex flex-col max-w-6xl py-2 sm:py-4 min-h-0">
         {/* Encrypted URL Display */}
         {createdEncryptedUrl && (
           <div className="mb-8 p-4 sm:p-8 bg-card border border-border rounded-lg max-w-3xl mx-auto">
@@ -605,7 +605,7 @@ Or embed interactive demos:
 
         {/* Content Area */}
         {!createdEncryptedUrl && (
-        <div className="bg-card border border-border flex-1 flex flex-col">
+        <div className="bg-card border border-border flex-1 flex flex-col min-h-0">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
             <Editor content={content} onChange={setContent} />
