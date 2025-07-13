@@ -447,7 +447,7 @@ Or embed interactive demos:
 `;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen flex flex-col bg-background">
       <Header onCreateNew={() => {
         setActiveTab("text");
         setContent("");
@@ -458,7 +458,7 @@ Or embed interactive demos:
         setIsEncrypted(false);
       }} />
       
-      <main className="container mx-auto px-4 py-8 max-w-6xl">
+      <main className="flex-1 container mx-auto px-4 flex flex-col overflow-hidden max-w-6xl py-4">
         {/* Encrypted URL Display */}
         {createdEncryptedUrl && (
           <div className="mb-8 p-4 sm:p-8 bg-card border border-border rounded-lg max-w-3xl mx-auto">
@@ -532,8 +532,8 @@ Or embed interactive demos:
 
         {/* Tab Navigation */}
         {!createdEncryptedUrl && (
-        <div className="mb-4">
-          <nav className="flex space-x-6" role="tablist">
+        <div className="mb-2">
+          <nav className="flex space-x-4 sm:space-x-6" role="tablist">
             <button
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "text"
@@ -582,9 +582,9 @@ Or embed interactive demos:
         </div>
         )}
         
-        {/* Demo button */}
+        {/* Demo button - hide on mobile */}
         {!createdEncryptedUrl && (activeTab === "text" || activeTab === "preview") && content === "" && (
-          <div className="mb-4">
+          <div className="mb-2 hidden sm:block">
             <Button
               variant="outline"
               size="sm"
@@ -604,7 +604,7 @@ Or embed interactive demos:
 
         {/* Content Area */}
         {!createdEncryptedUrl && (
-        <div className="bg-card border border-border" style={{ minHeight: '60vh' }}>
+        <div className="bg-card border border-border flex-1 overflow-hidden flex flex-col">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
             <Editor content={content} onChange={setContent} />
@@ -623,7 +623,7 @@ Or embed interactive demos:
 
         {/* Security & Metadata Toggle */}
         {!createdEncryptedUrl && (
-        <div className="mt-4 space-y-2">
+        <div className="mt-2 space-y-2">
           <div className="flex items-center space-x-2">
             <Checkbox
               id="encrypt-main"
@@ -634,7 +634,7 @@ Or embed interactive demos:
               htmlFor="encrypt-main"
               className="text-sm font-medium text-foreground cursor-pointer"
             >
-              🔒 Encrypt this paste (secure like rentry.co)
+              🔒 Encrypt
             </label>
           </div>
           
@@ -830,36 +830,38 @@ Or embed interactive demos:
 
         {/* Bottom Actions */}
         {!createdEncryptedUrl && (
-        <div className="mt-6 space-y-4">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button
-              onClick={handleSave}
-              disabled={createPasteMutation.isPending || !content.trim()}
-              variant="outline"
-              className="w-full sm:w-auto min-h-[44px] px-8 text-base bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
-            >
-              {createPasteMutation.isPending ? "Creating..." : "Go"}
-            </Button>
-
-            <div className="flex flex-col sm:flex-row gap-3 flex-1">
-              <Input
-                placeholder="Custom edit code"
-                value={editCode}
-                onChange={(e) => setEditCode(e.target.value)}
-                className="flex-1 min-h-[44px] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-base"
-              />
-              <Input
-                placeholder="Custom url"
-                value={customUrl}
-                onChange={(e) => setCustomUrl(e.target.value)}
-                className="flex-1 min-h-[44px] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-base"
-              />
-            </div>
+        <div className="mt-3 flex flex-wrap gap-3 items-center">
+          <Button
+            onClick={handleSave}
+            disabled={createPasteMutation.isPending || !content.trim()}
+            variant="default"
+            size="sm"
+            className="min-h-[40px] px-6"
+          >
+            {createPasteMutation.isPending ? "Creating..." : "Go"}
+          </Button>
+          
+          {(activeTab === "text" || activeTab === "preview") && (
+          <div className="hidden sm:flex gap-3">
+            <Input
+              placeholder="Custom edit code"
+              value={editCode}
+              onChange={(e) => setEditCode(e.target.value)}
+              className="w-32 h-10"
+            />
+            <Input
+              placeholder="Custom url"
+              value={customUrl}
+              onChange={(e) => setCustomUrl(e.target.value)}
+              className="w-32 h-10"
+            />
           </div>
+          )}
         </div>
         )}
         
-        {/* Footer Links */}
+        {/* Footer Links - Only show when not editing */}
+        {!createdEncryptedUrl && (activeTab === "what" || activeTab === "how") && (
         <div className="mt-8 text-center">
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
             <button 
@@ -895,6 +897,7 @@ Or embed interactive demos:
             {domainName} - Markdown Paste Bin
           </div>
         </div>
+        )}
       </main>
     </div>
   );
