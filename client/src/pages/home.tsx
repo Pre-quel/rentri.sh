@@ -604,7 +604,7 @@ Or embed interactive demos:
 
         {/* Content Area */}
         {!createdEncryptedUrl && (
-        <div className="bg-card border border-border min-h-[500px]">
+        <div className="bg-card border border-border min-h-[400px] sm:min-h-[500px]">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
             <Editor content={content} onChange={setContent} />
