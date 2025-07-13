@@ -293,7 +293,7 @@ export default function PastePage() {
 
         {/* Content Area */}
         <div
-          className={`${isIframeContent ? "w-full" : "bg-card border border-border"} min-h-[500px]`}
+          className={`${isIframeContent ? "w-full" : "bg-card border border-border"} h-[calc(100vh-24rem)] overflow-hidden`}
           id="paste-content"
         >
           {activeTab === "text" && (
@@ -307,7 +307,7 @@ export default function PastePage() {
           {activeTab === "preview" && <MDXPreview content={displayContent} />}
 
           {activeTab === "how" && (
-            <div className="p-6">
+            <div className="p-6 h-full overflow-auto">
               <div className="prose prose-neutral dark:prose-invert max-w-none">
                 <h3>Markdown Support</h3>
                 <p>This service supports Markdown formatting. You can use:</p>
