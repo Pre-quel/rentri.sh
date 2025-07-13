@@ -155,20 +155,28 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
       encryptionSalt?: string;
       expiresAt?: string;
       maxViews?: number;
+      password?: string; // Include password for URL generation
     }) => {
       const response = await apiRequest("POST", "/api/pastes", data);
       return response.json() as Promise<Paste>;
     },
     onSuccess: (paste, variables) => {
-      toast({
-        title: "Paste created successfully!",
-        description: `Your paste is available at /${paste.slug}`,
-      });
+      // Build the full URL with domain
+      const baseUrl = `${window.location.protocol}//${window.location.host}/${paste.slug}`;
       
       // If encrypted, add password to URL for sharing
-      if (variables.isEncrypted && customPassword) {
-        setPasswordInUrl(customPassword);
+      let fullUrl = baseUrl;
+      if (variables.isEncrypted && variables.password) {
+        fullUrl = `${baseUrl}#${variables.password}`;
+        setPasswordInUrl(variables.password);
       }
+      
+      toast({
+        title: "Paste created successfully!",
+        description: variables.isEncrypted ? 
+          `Encrypted paste available at: ${fullUrl}` : 
+          `Your paste is available at /${paste.slug}`,
+      });
       
       setLocation(`/${paste.slug}`);
     },
@@ -194,18 +202,19 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
     let finalContent = content.trim();
     let finalTitle = title.trim() || undefined;
     let encryptionData = {};
+    let encryptionPassword: string | undefined;
 
     // Handle encryption if enabled
     if (isEncrypted) {
-      const password = customPassword || generateUrlSafeKey();
+      encryptionPassword = customPassword || generateUrlSafeKey();
       
       // Encrypt content
-      const contentEncryption = encryptContent(finalContent, password);
+      const contentEncryption = encryptContent(finalContent, encryptionPassword);
       finalContent = contentEncryption.encryptedContent;
       
       // Encrypt title if provided
       if (finalTitle) {
-        const titleEncryption = encryptContent(finalTitle, password);
+        const titleEncryption = encryptContent(finalTitle, encryptionPassword);
         finalTitle = titleEncryption.encryptedContent;
       }
       
@@ -217,7 +226,7 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
       
       // Store password for URL sharing
       if (!customPassword) {
-        setCustomPassword(password);
+        setCustomPassword(encryptionPassword);
       }
     }
 
@@ -254,6 +263,8 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
       expiresAt,
       isEncrypted: isEncrypted || false,
       ...encryptionData,
+      // Pass the password for URL generation (not sent to server)
+      password: encryptionPassword,
     };
 
     console.log('Creating paste with data:', pasteData); // Debug log

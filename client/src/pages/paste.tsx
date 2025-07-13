@@ -33,6 +33,7 @@ export default function PastePage() {
   const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
   const [decryptedTitle, setDecryptedTitle] = useState<string | null>(null);
   const [showPasswordInput, setShowPasswordInput] = useState(false);
+  const [encryptionPassword, setEncryptionPassword] = useState<string | null>(null);
 
   const {
     data: paste,
@@ -77,7 +78,8 @@ export default function PastePage() {
             }
             
             setShowPasswordInput(false);
-            clearPasswordFromUrl();
+            setEncryptionPassword(urlPassword); // Store the password for sharing
+            // Don't clear password from URL - keep it for easy sharing
           } else {
             setShowPasswordInput(true);
           }
@@ -103,10 +105,20 @@ export default function PastePage() {
 
   const copyToClipboard = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      let urlToCopy = window.location.href;
+      
+      // If this is an encrypted paste and we have the password, ensure it's in the URL
+      if (paste?.isEncrypted && encryptionPassword) {
+        const baseUrl = `${window.location.protocol}//${window.location.host}${window.location.pathname}`;
+        urlToCopy = `${baseUrl}#${encryptionPassword}`;
+      }
+      
+      await navigator.clipboard.writeText(urlToCopy);
       toast({
         title: "URL copied to clipboard!",
-        description: "Share this link with others to let them view your paste.",
+        description: paste?.isEncrypted 
+          ? "Share this link to let others view your encrypted paste. The password is included in the URL."
+          : "Share this link with others to let them view your paste.",
       });
     } catch (error) {
       toast({
@@ -203,6 +215,11 @@ export default function PastePage() {
               setDecryptedContent(decryptedContent);
               setDecryptedTitle(decryptedTitle || null);
               setShowPasswordInput(false);
+              // Add password to URL for easy sharing
+              if (password) {
+                setPasswordInUrl(password);
+                setEncryptionPassword(password);
+              }
             }}
             onCancel={() => setLocation("/")}
             initialPassword={password}
@@ -225,6 +242,16 @@ export default function PastePage() {
       <Header onCreateNew={() => setLocation("/")} />
       
       <main className="container mx-auto px-4 py-8 max-w-6xl">
+        {/* Encryption Status */}
+        {paste.isEncrypted && (
+          <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg flex items-center gap-2">
+            <Unlock className="h-4 w-4 text-green-600 dark:text-green-400" />
+            <p className="text-sm text-green-800 dark:text-green-200">
+              <strong>Encrypted paste:</strong> This content is securely encrypted. The password is included in the URL for easy sharing.
+            </p>
+          </div>
+        )}
+
         {/* Tab Navigation */}
         <div className="mb-4">
           <nav className="flex space-x-6" role="tablist">

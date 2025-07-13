@@ -56,7 +56,7 @@ export default function EditPage() {
       
       // Include password in URL for encrypted pastes
       let redirectUrl = `/${updatedPaste.slug}`;
-      if (paste?.isEncrypted && paste?.encryptionType === 'client' && decryptionPassword) {
+      if (paste?.isEncrypted && decryptionPassword) {
         redirectUrl += `#${decryptionPassword}`;
       }
       setLocation(redirectUrl);
