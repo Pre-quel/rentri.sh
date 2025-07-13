@@ -461,25 +461,25 @@ Or embed interactive demos:
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         {/* Encrypted URL Display */}
         {createdEncryptedUrl && (
-          <div className="mb-8 p-8 bg-card border border-border rounded-lg max-w-3xl mx-auto">
+          <div className="mb-8 p-4 sm:p-8 bg-card border border-border rounded-lg max-w-3xl mx-auto">
             <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-foreground mb-2">🔒 Encrypted Paste Created</h2>
-              <p className="text-muted-foreground">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">🔒 Encrypted Paste Created</h2>
+              <p className="text-sm sm:text-base text-muted-foreground px-2">
                 Share this secure link to let others view your encrypted paste.
               </p>
             </div>
             
-            <div className="bg-background border border-border rounded-md p-4 mb-4">
-              <div className="flex items-center gap-2">
+            <div className="bg-background border border-border rounded-md p-3 sm:p-4 mb-6">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <input
                   type="text"
                   value={createdEncryptedUrl}
                   readOnly
-                  className="flex-1 bg-transparent text-sm font-mono text-foreground border-none outline-none"
+                  className="flex-1 bg-transparent text-sm font-mono text-foreground border-none outline-none p-2 min-h-[44px]"
                   onClick={(e) => e.currentTarget.select()}
                 />
                 <Button
-                  size="sm"
+                  size="default"
                   variant="outline"
                   onClick={async () => {
                     try {
@@ -496,19 +496,21 @@ Or embed interactive demos:
                       });
                     }
                   }}
+                  className="w-full sm:w-auto min-h-[44px] px-6"
                 >
                   <Copy className="h-4 w-4 mr-2" />
-                  Copy
+                  Copy URL
                 </Button>
               </div>
             </div>
             
-            <div className="flex justify-center gap-4">
+            <div className="flex flex-col sm:flex-row justify-center gap-3">
               <Button
                 onClick={() => {
                   window.open(createdEncryptedUrl, '_blank');
                 }}
                 variant="outline"
+                className="flex-1 sm:flex-initial min-h-[44px] px-6"
               >
                 Open Paste
               </Button>
@@ -520,6 +522,7 @@ Or embed interactive demos:
                   setCustomPassword("");
                   setIsEncrypted(false);
                 }}
+                className="flex-1 sm:flex-initial min-h-[44px] px-6"
               >
                 Create Another
               </Button>
@@ -636,31 +639,31 @@ Or embed interactive demos:
           </div>
           
           {isEncrypted && (
-            <div className="ml-6 space-y-3">
-              <div className="text-xs text-blue-600 dark:text-blue-400">
+            <div className="ml-0 sm:ml-6 mt-3 space-y-3">
+              <div className="text-xs text-blue-600 dark:text-blue-400 px-2 sm:px-0">
                 Content will be encrypted in your browser before uploading
               </div>
-              <div className="flex items-center gap-4">
-                <div className="flex-1 max-w-md">
+              <div className="px-2 sm:px-0">
+                <div className="w-full">
                   <label
                     htmlFor="password-main"
-                    className="block text-sm font-medium mb-1 text-foreground"
+                    className="block text-sm font-medium mb-2 text-foreground"
                   >
                     Encryption Password
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-3">
                     <Input
                       id="password-main"
                       placeholder="Enter password or generate one"
                       value={customPassword}
                       onChange={(e) => setCustomPassword(e.target.value)}
                       type="text"
-                      className="bg-background border-border flex-1"
+                      className="bg-background border-border flex-1 min-h-[44px] text-base"
                     />
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
+                      size="default"
                       onClick={() => {
                         const newPassword = generateUrlSafeKey();
                         setCustomPassword(newPassword);
@@ -669,11 +672,12 @@ Or embed interactive demos:
                           description: "Save this password - you'll need it to decrypt the paste!",
                         });
                       }}
+                      className="w-full sm:w-auto min-h-[44px] px-6"
                     >
                       Generate
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-2">
                     {customPassword ? 
                       "✓ Password set. It will be included in the share URL." : 
                       "Generate or enter a password to encrypt your paste"
@@ -826,29 +830,31 @@ Or embed interactive demos:
 
         {/* Bottom Actions */}
         {!createdEncryptedUrl && (
-        <div className="mt-6 flex justify-between items-center">
-          <Button
-            onClick={handleSave}
-            disabled={createPasteMutation.isPending || !content.trim()}
-            variant="outline"
-            className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
-          >
-            {createPasteMutation.isPending ? "Creating..." : "Go"}
-          </Button>
+        <div className="mt-6 space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              onClick={handleSave}
+              disabled={createPasteMutation.isPending || !content.trim()}
+              variant="outline"
+              className="w-full sm:w-auto min-h-[44px] px-8 text-base bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600"
+            >
+              {createPasteMutation.isPending ? "Creating..." : "Go"}
+            </Button>
 
-          <div className="flex space-x-4">
-            <Input
-              placeholder="Custom edit code"
-              value={editCode}
-              onChange={(e) => setEditCode(e.target.value)}
-              className="w-40 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-sm"
-            />
-            <Input
-              placeholder="Custom url"
-              value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              className="w-40 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-sm"
-            />
+            <div className="flex flex-col sm:flex-row gap-3 flex-1">
+              <Input
+                placeholder="Custom edit code"
+                value={editCode}
+                onChange={(e) => setEditCode(e.target.value)}
+                className="flex-1 min-h-[44px] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-base"
+              />
+              <Input
+                placeholder="Custom url"
+                value={customUrl}
+                onChange={(e) => setCustomUrl(e.target.value)}
+                className="flex-1 min-h-[44px] bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-base"
+              />
+            </div>
           </div>
         </div>
         )}

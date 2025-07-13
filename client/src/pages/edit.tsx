@@ -275,12 +275,12 @@ export default function EditPage() {
       <div className="min-h-screen bg-background">
         <Header onCreateNew={() => setLocation("/")} />
         <main className="container mx-auto px-4 py-8 max-w-6xl">
-          <Card className="max-w-md mx-auto">
-            <CardContent className="pt-6">
-              <h1 className="text-2xl font-bold text-foreground mb-4">
+          <Card className="max-w-md mx-auto m-4">
+            <CardContent className="pt-6 pb-6">
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-4">
                 Edit Paste
               </h1>
-              <p className="text-sm text-muted-foreground mb-4">
+              <p className="text-sm sm:text-base text-muted-foreground mb-6">
                 This paste requires an edit code to modify. Please enter the
                 edit code below.
               </p>
@@ -291,14 +291,17 @@ export default function EditPage() {
                   onChange={(e) => setEditCode(e.target.value)}
                   type="password"
                   onKeyDown={(e) => e.key === "Enter" && handleAuth()}
+                  className="min-h-[44px] text-base"
+                  autoFocus
                 />
-                <div className="flex gap-2">
-                  <Button onClick={handleAuth} className="flex-1">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button onClick={handleAuth} className="flex-1 min-h-[44px] text-base">
                     Authenticate
                   </Button>
                   <Button
                     onClick={() => setLocation(`/${slug}`)}
                     variant="outline"
+                    className="flex-1 sm:flex-initial min-h-[44px] text-base"
                   >
                     Cancel
                   </Button>
@@ -398,20 +401,22 @@ export default function EditPage() {
         </div>
 
         {/* Bottom Actions */}
-        <div className="mt-6 flex justify-between items-center">
+        <div className="mt-6 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
           <Button
             onClick={handleUpdate}
             disabled={updatePasteMutation.isPending || !content.trim()}
             variant="outline"
+            className="w-full sm:w-auto min-h-[44px] px-8 text-base"
           >
             {updatePasteMutation.isPending ? "Updating..." : "Go"}
           </Button>
 
-          <div className="flex space-x-4 items-center">
-            <span className="text-sm text-muted-foreground py-2">Editing: /{slug}</span>
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center">
+            <span className="text-sm text-muted-foreground py-2 text-center sm:text-left">Editing: /{slug}</span>
             <Button
               onClick={() => setLocation(`/${slug}`)}
               variant="outline"
+              className="w-full sm:w-auto min-h-[44px] px-6 text-base"
             >
               Cancel
             </Button>

@@ -148,6 +148,16 @@ Preferred communication style: Simple, everyday language.
   - Added: Clear status messages about password usage
   - **Status:** Encryption flow is now more intuitive and user-friendly
 
+- **January 13, 2025**: Enhanced mobile ergonomics throughout the application
+  - Improved: All interactive elements now have minimum 44px height for better touch targets
+  - Updated: Form layouts use responsive flex columns on mobile, rows on desktop
+  - Enhanced: Increased font sizes on mobile (base text on mobile, smaller on desktop)
+  - Added: Better spacing and padding for mobile touch interactions
+  - Modified: Copy buttons now show text labels for clarity
+  - Improved: Password fields and input areas are more accessible on mobile devices
+  - Updated components: home page forms, decrypt dialog, editor textarea, edit page auth
+  - **Status:** UI is now significantly more mobile-friendly and touch-optimized
+
 - **July 6, 2025**: Fixed markdown list parsing issues
   - Fixed: Unordered lists with italic text now parse correctly
   - Fixed: Ordered lists not incrementing (showing all as "1.")

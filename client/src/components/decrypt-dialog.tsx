@@ -85,14 +85,14 @@ export function DecryptDialog({
   };
 
   return (
-    <Card className="max-w-md mx-auto">
-      <CardContent className="pt-6">
+    <Card className="max-w-md mx-auto m-4">
+      <CardContent className="pt-6 pb-6">
         <div className="flex mb-4 gap-2 items-center">
-          <Lock className="h-6 w-6 text-secondary" />
+          <Lock className="h-6 w-6 text-secondary flex-shrink-0" />
           <h1 className="text-xl font-bold text-foreground">{title}</h1>
         </div>
 
-        <p className="text-sm text-muted-foreground mb-4">{description}</p>
+        <p className="text-sm sm:text-base text-muted-foreground mb-6">{description}</p>
 
         {error && (
           <Alert variant="destructive" className="mb-4">
@@ -101,7 +101,7 @@ export function DecryptDialog({
           </Alert>
         )}
 
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div>
             <label htmlFor="password" className="block text-sm font-medium mb-2 text-foreground">
               Password
@@ -113,15 +113,16 @@ export function DecryptDialog({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleDecrypt()}
-              className="bg-background border-border"
+              className="bg-background border-border min-h-[44px] text-base"
               disabled={isDecrypting}
+              autoFocus
             />
           </div>
 
-          <div className="flex space-x-2">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Button
               onClick={handleDecrypt}
-              className="flex-1"
+              className="flex-1 min-h-[44px] text-base"
               disabled={isDecrypting}
             >
               <Unlock className="h-4 w-4 mr-2" />
@@ -131,6 +132,7 @@ export function DecryptDialog({
               variant="outline"
               onClick={onCancel}
               disabled={isDecrypting}
+              className="flex-1 sm:flex-initial min-h-[44px] text-base"
             >
               Cancel
             </Button>
