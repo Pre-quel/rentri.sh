@@ -293,21 +293,28 @@ export default function PastePage() {
 
         {/* Content Area */}
         <div
-          className={`${isIframeContent ? "w-full" : "bg-card border border-border"} h-[calc(100vh-24rem)] overflow-auto`}
+          className={`${isIframeContent ? "w-full" : "bg-card border border-border"} relative`}
+          style={{ height: 'calc(100vh - 24rem)' }}
           id="paste-content"
         >
           {activeTab === "text" && (
-            <Editor
-              content={displayContent}
-              onChange={() => {}}
-              readOnly={true}
-            />
+            <div className="absolute inset-0 overflow-y-auto">
+              <Editor
+                content={displayContent}
+                onChange={() => {}}
+                readOnly={true}
+              />
+            </div>
           )}
 
-          {activeTab === "preview" && <MDXPreview content={displayContent} />}
+          {activeTab === "preview" && (
+            <div className="absolute inset-0 overflow-y-auto">
+              <MDXPreview content={displayContent} />
+            </div>
+          )}
 
           {activeTab === "how" && (
-            <div className="p-6 h-full">
+            <div className="absolute inset-0 overflow-y-auto p-6">
               <div className="prose prose-neutral dark:prose-invert max-w-none">
                 <h3>Markdown Support</h3>
                 <p>This service supports Markdown formatting. You can use:</p>
