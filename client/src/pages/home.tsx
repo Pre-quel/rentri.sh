@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { encryptContent, generateUrlSafeKey, setPasswordInUrl } from "@/lib/crypto";
+import { Copy } from "@/lib/icons";
 import type { Paste } from "@shared/schema";
 
 export default function Home() {
@@ -22,6 +23,7 @@ export default function Home() {
   );
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [createdEncryptedUrl, setCreatedEncryptedUrl] = useState<string | null>(null);
   
   // Get the current domain name
   const domainName = typeof window !== 'undefined' ? window.location.hostname : 'rentri.sh';
@@ -168,17 +170,20 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
       let fullUrl = baseUrl;
       if (variables.isEncrypted && variables.password) {
         fullUrl = `${baseUrl}#${variables.password}`;
-        setPasswordInUrl(variables.password);
+        // For encrypted pastes, show the URL instead of redirecting
+        setCreatedEncryptedUrl(fullUrl);
+        toast({
+          title: "Encrypted paste created!",
+          description: "Your secure link is ready to share.",
+        });
+      } else {
+        // For non-encrypted pastes, redirect as usual
+        toast({
+          title: "Paste created successfully!",
+          description: `Your paste is available at /${paste.slug}`,
+        });
+        setLocation(`/${paste.slug}`);
       }
-      
-      toast({
-        title: "Paste created successfully!",
-        description: variables.isEncrypted ? 
-          `Encrypted paste available at: ${fullUrl}` : 
-          `Your paste is available at /${paste.slug}`,
-      });
-      
-      setLocation(`/${paste.slug}`);
     },
     onError: (error) => {
       toast({
@@ -454,8 +459,76 @@ Or embed interactive demos:
       }} />
       
       <main className="container mx-auto px-4 py-8 max-w-6xl">
+        {/* Encrypted URL Display */}
+        {createdEncryptedUrl && (
+          <div className="mb-8 p-8 bg-card border border-border rounded-lg max-w-3xl mx-auto">
+            <div className="text-center mb-6">
+              <h2 className="text-2xl font-bold text-foreground mb-2">🔒 Encrypted Paste Created</h2>
+              <p className="text-muted-foreground">
+                Share this secure link to let others view your encrypted paste.
+              </p>
+            </div>
+            
+            <div className="bg-background border border-border rounded-md p-4 mb-4">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={createdEncryptedUrl}
+                  readOnly
+                  className="flex-1 bg-transparent text-sm font-mono text-foreground border-none outline-none"
+                  onClick={(e) => e.currentTarget.select()}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(createdEncryptedUrl);
+                      toast({
+                        title: "URL copied!",
+                        description: "The secure link has been copied to your clipboard.",
+                      });
+                    } catch (error) {
+                      toast({
+                        title: "Failed to copy",
+                        description: "Please copy the URL manually.",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copy
+                </Button>
+              </div>
+            </div>
+            
+            <div className="flex justify-center gap-4">
+              <Button
+                onClick={() => {
+                  window.open(createdEncryptedUrl, '_blank');
+                }}
+                variant="outline"
+              >
+                Open Paste
+              </Button>
+              <Button
+                onClick={() => {
+                  setCreatedEncryptedUrl(null);
+                  setContent("");
+                  setTitle("");
+                  setCustomPassword("");
+                  setIsEncrypted(false);
+                }}
+              >
+                Create Another
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Tab Navigation */}
+        {!createdEncryptedUrl && (
         <div className="mb-4">
           <nav className="flex space-x-6" role="tablist">
             <button
@@ -504,9 +577,10 @@ Or embed interactive demos:
             </button>
           </nav>
         </div>
+        )}
         
         {/* Demo button */}
-        {(activeTab === "text" || activeTab === "preview") && content === "" && (
+        {!createdEncryptedUrl && (activeTab === "text" || activeTab === "preview") && content === "" && (
           <div className="mb-4">
             <Button
               variant="outline"
@@ -526,6 +600,7 @@ Or embed interactive demos:
         )}
 
         {/* Content Area */}
+        {!createdEncryptedUrl && (
         <div className="bg-card border border-border min-h-[500px]">
           {/* Text Tab - Editor */}
           {activeTab === "text" && (
@@ -541,8 +616,10 @@ Or embed interactive demos:
           {/* How Tab */}
           {activeTab === "how" && <MDXPreview content={howContent} />}
         </div>
+        )}
 
         {/* Security & Metadata Toggle */}
+        {!createdEncryptedUrl && (
         <div className="mt-4 space-y-2">
           <div className="flex items-center space-x-2">
             <Checkbox
@@ -614,9 +691,10 @@ Or embed interactive demos:
             + Advanced Options
           </button>
         </div>
+        )}
 
         {/* Metadata Section */}
-        {showMetadata && (
+        {!createdEncryptedUrl && showMetadata && (
           <div className="mt-4 p-4 bg-muted border border-border">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
@@ -747,6 +825,7 @@ Or embed interactive demos:
         )}
 
         {/* Bottom Actions */}
+        {!createdEncryptedUrl && (
         <div className="mt-6 flex justify-between items-center">
           <Button
             onClick={handleSave}
@@ -772,7 +851,8 @@ Or embed interactive demos:
             />
           </div>
         </div>
-
+        )}
+        
         {/* Footer Links */}
         <div className="mt-8 text-center">
           <div className="flex justify-center space-x-4 text-sm text-blue-500">
