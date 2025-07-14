@@ -608,6 +608,26 @@ function processList(lines: string[], startIndex: number): [string, number] {
     let html = `<${listTag}>`;
     let j = index;
     
+    // For ordered lists, check if we should auto-number or preserve manual numbering
+    let shouldAutoNumber = false;
+    if (firstItem.type === 'ordered') {
+      // Check if all items at this level are numbered "1"
+      let allOnes = true;
+      let consecutiveCount = 0;
+      for (let k = index; k < items.length && items[k].indent >= currentIndent; k++) {
+        if (items[k].indent === currentIndent && items[k].type === 'ordered') {
+          consecutiveCount++;
+          if (items[k].number !== 1) {
+            allOnes = false;
+            break;
+          }
+        }
+      }
+      // Auto-number if all items are "1" and there's more than one item
+      shouldAutoNumber = allOnes && consecutiveCount > 1;
+    }
+    
+    let listItemCount = 0;
     while (j < items.length) {
       const item = items[j];
       
@@ -616,8 +636,17 @@ function processList(lines: string[], startIndex: number): [string, number] {
         break;
       } else if (item.indent === currentIndent) {
         // Same level
-        if (item.type === 'ordered' && item.number) {
-          html += `<li value="${item.number}">${processInlineMarkdown(item.content)}`;
+        if (item.type === 'ordered') {
+          listItemCount++;
+          if (shouldAutoNumber) {
+            // Auto-number the list
+            html += `<li>${processInlineMarkdown(item.content)}`;
+          } else if (item.number) {
+            // Preserve manual numbering
+            html += `<li value="${item.number}">${processInlineMarkdown(item.content)}`;
+          } else {
+            html += `<li>${processInlineMarkdown(item.content)}`;
+          }
         } else {
           html += `<li>${processInlineMarkdown(item.content)}`;
         }
