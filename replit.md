@@ -185,6 +185,13 @@ Preferred communication style: Simple, everyday language.
     5. Implemented intelligent paragraph wrapper that skips block-level elements
   - **Status:** Lists, tables, and other block elements now render correctly while maintaining security
 
+- **July 14, 2025**: Fixed ordered list numbering display issue
+  - Fixed: All ordered list items were displaying as "1." instead of incrementing (1., 2., 3., etc.)
+  - Root cause: CSS was using custom counters that weren't displaying properly
+  - Solution: Simplified CSS to use browser's default list numbering (`list-decimal`) instead of custom counters
+  - Removed complex counter-reset/counter-increment logic and ::before pseudo-elements
+  - **Status:** Ordered lists now properly auto-increment with native browser numbering
+
 ### Feature Updates
 - **July 10, 2025**: Dynamic domain name display
   - Updated all hardcoded "Rentri.sh" references to dynamically display the current domain name

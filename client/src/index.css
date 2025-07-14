@@ -312,18 +312,15 @@
 }
 
 .mdx-content ol {
-  @apply list-none pl-0 my-4;
-  counter-reset: list-counter;
+  @apply list-decimal pl-8 my-4;
 }
 
 .mdx-content ol li {
-  @apply relative pl-8 mb-2;
-  counter-increment: list-counter;
+  @apply mb-2 text-foreground;
 }
 
-.mdx-content ol li::before {
-  content: counter(list-counter) '.';
-  @apply absolute left-0 w-6 text-purple-500 font-bold text-right;
+.mdx-content ol li::marker {
+  @apply text-purple-500 font-bold;
 }
 
 .mdx-content li {
