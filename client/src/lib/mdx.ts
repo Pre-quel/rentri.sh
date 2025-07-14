@@ -254,7 +254,8 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
 
   // Parse citation references at the bottom first
   const citationMap = new Map<string, { url: string; title: string }>();
-  const citationRegex = /^\[(\d+)\]:\s*([^\s]+)(?:\s+"([^"]+)")?$/gm;
+  // Support both formats: [1]: URL and [1] URL
+  const citationRegex = /^\[(\d+)\](?::|\s)\s*([^\s]+)(?:\s+"([^"]+)")?$/gm;
   let citationMatch;
   
   while ((citationMatch = citationRegex.exec(html)) !== null) {
