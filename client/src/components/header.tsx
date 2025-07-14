@@ -24,8 +24,16 @@ export default function Header({ onCreateNew }: HeaderProps) {
 
           {/* Theme Toggle and Create Button */}
           <div className="flex items-center space-x-3">
+            <Button
+              onClick={onCreateNew}
+              size="sm"
+              variant="ghost"
+              className="flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">New Paste</span>
+            </Button>
             <ThemeToggle />
-
           </div>
         </div>
       </div>
