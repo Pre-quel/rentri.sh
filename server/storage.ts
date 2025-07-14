@@ -58,32 +58,36 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPaste(slug: string): Promise<Paste | undefined> {
-    const [paste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
-    
-    if (!paste) {
-      return undefined;
-    }
-    
-    // Check if paste has expired
-    if (paste.expiresAt && new Date() > paste.expiresAt) {
-      // Delete expired paste
-      await db.delete(pastes).where(eq(pastes.slug, slug));
-      return undefined;
-    }
-    
-    // Check if paste has exceeded max views
-    if (paste.maxViews && paste.viewCount >= paste.maxViews) {
-      // Delete paste that exceeded view limit
-      await db.delete(pastes).where(eq(pastes.slug, slug));
-      return undefined;
-    }
-    
-    // Increment view count
-    await db.update(pastes)
-      .set({ viewCount: paste.viewCount + 1 })
-      .where(eq(pastes.slug, slug));
-    
-    return { ...paste, viewCount: paste.viewCount + 1 };
+    // Use a transaction to ensure atomic operations
+    return await db.transaction(async (tx) => {
+      const [paste] = await tx.select().from(pastes).where(eq(pastes.slug, slug)).for('update');
+      
+      if (!paste) {
+        return undefined;
+      }
+      
+      // Check if paste has expired
+      if (paste.expiresAt && new Date() > paste.expiresAt) {
+        // Delete expired paste
+        await tx.delete(pastes).where(eq(pastes.slug, slug));
+        return undefined;
+      }
+      
+      // Check if paste will exceed max views AFTER this view
+      if (paste.maxViews && paste.viewCount + 1 > paste.maxViews) {
+        // This is the last allowed view - return paste then delete
+        await tx.delete(pastes).where(eq(pastes.slug, slug));
+        return { ...paste, viewCount: paste.viewCount + 1 };
+      }
+      
+      // Increment view count
+      const [updatedPaste] = await tx.update(pastes)
+        .set({ viewCount: paste.viewCount + 1 })
+        .where(eq(pastes.slug, slug))
+        .returning();
+      
+      return updatedPaste;
+    });
   }
 
   async createPaste(insertPaste: InsertPaste): Promise<Paste> {

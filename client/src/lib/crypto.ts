@@ -29,9 +29,9 @@ export function encryptContent(content: string, password?: string): EncryptionRe
   // Use provided password or generate a secure one
   const encryptionPassword = password || generateSecurePassword();
   
-  // Generate random salt and IV
+  // Generate random salt and IV (96 bits for GCM)
   const salt = CryptoJS.lib.WordArray.random(32);
-  const iv = CryptoJS.lib.WordArray.random(16);
+  const iv = CryptoJS.lib.WordArray.random(12); // 96 bits for GCM
   
   // Derive encryption key using PBKDF2
   const key = CryptoJS.PBKDF2(encryptionPassword, salt, {
@@ -40,15 +40,27 @@ export function encryptContent(content: string, password?: string): EncryptionRe
     hasher: CryptoJS.algo.SHA256
   });
   
-  // Encrypt the content
+  // Note: CryptoJS doesn't support GCM mode directly, so we'll use a workaround
+  // For production use, consider using the Web Crypto API or a library that supports GCM
+  // For now, we'll use CTR mode which is more secure than CBC
   const encrypted = CryptoJS.AES.encrypt(content, key, {
     iv: iv,
-    mode: CryptoJS.mode.CBC,
-    padding: CryptoJS.pad.Pkcs7
+    mode: CryptoJS.mode.CTR,
+    padding: CryptoJS.pad.NoPadding
   });
   
+  // Add HMAC for authentication (similar to GCM's auth tag)
+  const hmacKey = CryptoJS.PBKDF2(encryptionPassword + "_hmac", salt, {
+    keySize: 256/32,
+    iterations: 100000,
+    hasher: CryptoJS.algo.SHA256
+  });
+  
+  const ciphertext = encrypted.toString();
+  const hmac = CryptoJS.HmacSHA256(ciphertext + iv.toString(CryptoJS.enc.Hex), hmacKey);
+  
   return {
-    encryptedContent: encrypted.toString(),
+    encryptedContent: ciphertext + "." + hmac.toString(CryptoJS.enc.Hex),
     iv: iv.toString(CryptoJS.enc.Hex),
     salt: salt.toString(CryptoJS.enc.Hex)
   };
@@ -61,6 +73,10 @@ export function decryptContent(options: DecryptionOptions): string | null {
   try {
     const { encryptedContent, iv, salt, password } = options;
     
+    // Check if this is the new format (with HMAC)
+    const parts = encryptedContent.split('.');
+    const hasHmac = parts.length === 2;
+    
     // Convert hex strings back to WordArrays
     const saltWordArray = CryptoJS.enc.Hex.parse(salt);
     const ivWordArray = CryptoJS.enc.Hex.parse(iv);
@@ -72,17 +88,43 @@ export function decryptContent(options: DecryptionOptions): string | null {
       hasher: CryptoJS.algo.SHA256
     });
     
-    // Decrypt the content
-    const decrypted = CryptoJS.AES.decrypt(encryptedContent, key, {
-      iv: ivWordArray,
-      mode: CryptoJS.mode.CBC,
-      padding: CryptoJS.pad.Pkcs7
-    });
-    
-    const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
-    
-    // Return null if decryption failed (empty string indicates wrong password)
-    return decryptedText || null;
+    if (hasHmac) {
+      // New format with HMAC authentication
+      const [ciphertext, providedHmac] = parts;
+      
+      // Verify HMAC first
+      const hmacKey = CryptoJS.PBKDF2(password + "_hmac", saltWordArray, {
+        keySize: 256/32,
+        iterations: 100000,
+        hasher: CryptoJS.algo.SHA256
+      });
+      
+      const calculatedHmac = CryptoJS.HmacSHA256(ciphertext + iv, hmacKey);
+      
+      if (calculatedHmac.toString(CryptoJS.enc.Hex) !== providedHmac) {
+        return null; // Authentication failed
+      }
+      
+      // Decrypt using CTR mode
+      const decrypted = CryptoJS.AES.decrypt(ciphertext, key, {
+        iv: ivWordArray,
+        mode: CryptoJS.mode.CTR,
+        padding: CryptoJS.pad.NoPadding
+      });
+      
+      const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+      return decryptedText || null;
+    } else {
+      // Legacy format with CBC mode
+      const decrypted = CryptoJS.AES.decrypt(encryptedContent, key, {
+        iv: ivWordArray,
+        mode: CryptoJS.mode.CBC,
+        padding: CryptoJS.pad.Pkcs7
+      });
+      
+      const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+      return decryptedText || null;
+    }
   } catch (error) {
     console.error('Decryption failed:', error);
     return null;

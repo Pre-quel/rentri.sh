@@ -274,8 +274,19 @@ function convertMarkdownToHTML(markdown: string): { html: string; codeBlocks: Co
   html = html.replace(/(?:\[[^\]]+\])?\[(\d+)\]/g, (match, num) => {
     const citation = citationMap.get(num);
     if (citation) {
+      // Properly escape all HTML entities to prevent XSS
+      const escapeHtml = (str: string): string => {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#x27;')
+          .replace(/\//g, '&#x2F;');
+      };
+      
       // Only show the citation number, not the domain part
-      return `<span class="citation-tag" data-citation="${num}" data-url="${citation.url}" data-title="${citation.title.replace(/"/g, '&quot;')}">[${num}]</span>`;
+      return `<span class="citation-tag" data-citation="${escapeHtml(num)}" data-url="${escapeHtml(citation.url)}" data-title="${escapeHtml(citation.title)}">[${escapeHtml(num)}]</span>`;
     }
     return match;
   });
