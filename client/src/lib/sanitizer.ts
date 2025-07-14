@@ -28,7 +28,9 @@ export function sanitizeHTML(html: string): string {
     ALLOWED_ATTR: [
       'id', 'class', 'style', 'href', 'target', 'rel', 'src', 'alt', 'title',
       'width', 'height', 'colspan', 'rowspan', 'type', 'checked', 'disabled',
-      'frameborder', 'allowfullscreen', 'sandbox'
+      'frameborder', 'allowfullscreen', 'sandbox',
+      // Allow specific data attributes for citations
+      'data-citation', 'data-url', 'data-title'
     ],
     ALLOW_DATA_ATTR: false,
     ALLOW_UNKNOWN_PROTOCOLS: false,
