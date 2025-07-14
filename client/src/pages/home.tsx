@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { encryptContent, generateUrlSafeKey, setPasswordInUrl } from "@/lib/crypto";
-import { Copy } from "@/lib/icons";
+import { Copy, ChevronDown } from "@/lib/icons";
 import type { Paste } from "@shared/schema";
 
 export default function Home() {
@@ -246,6 +246,9 @@ Use \`npm install\` to install dependencies or \`yarn add\` if you prefer yarn.
           break;
         case "1day":
           expirationDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+          break;
+        case "3days":
+          expirationDate = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
           break;
         case "1week":
           expirationDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -627,93 +630,119 @@ Or embed interactive demos:
         <div className="sm:hidden fixed inset-0 z-50 bg-background/80 backdrop-blur-sm" onClick={() => setShowMetadata(false)}>
           <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border rounded-t-lg p-4 max-h-[70vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="w-12 h-1 bg-border rounded-full mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-4">Options</h3>
-            <div className="space-y-4">
-              {/* Encryption Toggle */}
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="encrypt-mobile"
-                  checked={isEncrypted}
-                  onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
-                />
-                <label
-                  htmlFor="encrypt-mobile"
-                  className="text-sm font-medium text-foreground cursor-pointer"
-                >
-                  🔒 Encrypt this paste
+            <h3 className="text-lg font-semibold mb-4">Advanced Options</h3>
+            <div className="space-y-6">
+              {/* Custom Encryption Password */}
+              <div>
+                <label className="block text-sm font-medium mb-2 text-foreground">
+                  Custom Encryption Password
                 </label>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter a strong password"
+                    value={customPassword}
+                    onChange={(e) => {
+                      setCustomPassword(e.target.value);
+                      if (e.target.value) setIsEncrypted(true);
+                    }}
+                    type="password"
+                    className="flex-1 h-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="default"
+                    onClick={() => {
+                      const newPassword = generateUrlSafeKey();
+                      setCustomPassword(newPassword);
+                      setIsEncrypted(true);
+                      toast({
+                        title: "Password generated",
+                        description: "The password will be included in the share URL.",
+                      });
+                    }}
+                  >
+                    Generate
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  The recipient must have this password to access the secure note.
+                </p>
               </div>
               
-              {/* Encryption Password */}
-              {isEncrypted && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">
-                    Password
-                  </label>
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Password"
-                      value={customPassword}
-                      onChange={(e) => setCustomPassword(e.target.value)}
-                      type="text"
-                      className="flex-1 h-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="default"
-                      onClick={() => {
-                        const newPassword = generateUrlSafeKey();
-                        setCustomPassword(newPassword);
-                        toast({
-                          title: "Password generated",
-                          description: "It will be included in the share URL",
-                        });
-                      }}
-                    >
-                      Generate
-                    </Button>
-                  </div>
-                </div>
-              )}
-              
-              {/* Title */}
+              {/* Note Expiration Time */}
               <div>
-                <label className="text-sm font-medium text-foreground">
-                  Title (optional)
+                <label className="block text-sm font-medium mb-2 text-foreground">
+                  Note Expiration Time
                 </label>
-                <Input
-                  placeholder="Enter title..."
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="h-10 mt-1"
-                />
+                <Select value={expiration} onValueChange={setExpiration}>
+                  <SelectTrigger className="h-10">
+                    <SelectValue placeholder="3 days" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="never">Never</SelectItem>
+                    <SelectItem value="1hour">1 hour</SelectItem>
+                    <SelectItem value="1day">1 day</SelectItem>
+                    <SelectItem value="3days">3 days</SelectItem>
+                    <SelectItem value="1week">1 week</SelectItem>
+                    <SelectItem value="1month">1 month</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Secure note will be deleted if not viewed within this time frame.
+                </p>
               </div>
               
               {/* Custom URL */}
               <div>
-                <label className="text-sm font-medium text-foreground">
+                <label className="block text-sm font-medium mb-2 text-foreground">
                   Custom URL (optional)
                 </label>
                 <Input
                   placeholder="custom-url"
                   value={customUrl}
                   onChange={(e) => setCustomUrl(e.target.value)}
-                  className="h-10 mt-1"
+                  className="h-10"
                 />
+                <p className="text-xs text-muted-foreground mt-2">
+                  Create a memorable URL for easy sharing.
+                </p>
               </div>
               
               {/* Edit Code */}
               <div>
-                <label className="text-sm font-medium text-foreground">
+                <label className="block text-sm font-medium mb-2 text-foreground">
                   Edit Code (optional)
                 </label>
                 <Input
-                  placeholder="Leave empty for auto"
+                  placeholder="secret-edit-code"
                   value={editCode}
                   onChange={(e) => setEditCode(e.target.value)}
-                  className="h-10 mt-1"
+                  type="password"
+                  className="h-10"
                 />
+                <p className="text-xs text-muted-foreground mt-2">
+                  Protect your paste from unauthorized edits.
+                </p>
+              </div>
+              
+              {/* Human Readable Link Option */}
+              <div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="human-readable-mobile"
+                    disabled
+                  />
+                  <label
+                    htmlFor="human-readable-mobile"
+                    className="text-sm font-medium text-muted-foreground cursor-not-allowed"
+                  >
+                    Human Readable Link
+                  </label>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1 ml-6">
+                  Generate a human-readable secure note URL that's easier to share verbally.
+                </p>
               </div>
               
               <Button
@@ -730,209 +759,142 @@ Or embed interactive demos:
 
         {/* Desktop Options - Always visible on desktop */}
         {!createdEncryptedUrl && (
-        <div className="hidden sm:block space-y-2">
-          <div className="flex items-center space-x-2 mt-3">
-            <Checkbox
-              id="encrypt-desktop"
-              checked={isEncrypted}
-              onCheckedChange={(checked) => setIsEncrypted(checked as boolean)}
-            />
-            <label
-              htmlFor="encrypt-desktop"
-              className="text-sm font-medium text-foreground cursor-pointer"
+        <div className="hidden sm:block space-y-4 mt-4">
+          {/* Advanced Options Section */}
+          <div className="border border-border rounded-lg">
+            <button
+              className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium hover:bg-muted/50 transition-colors"
+              onClick={() => setShowMetadata(!showMetadata)}
             >
-              🔒 Encrypt this paste
-            </label>
-          </div>
-          
-          {isEncrypted && (
-            <div className="ml-6 mt-3 space-y-3">
-              <div className="text-xs text-blue-600 dark:text-blue-400">
-                Content will be encrypted in your browser before uploading
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="flex-1 max-w-md">
-                  <label
-                    htmlFor="password-desktop"
-                    className="block text-sm font-medium mb-1 text-foreground"
-                  >
-                    Encryption Password
-                  </label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="password-desktop"
-                      placeholder="Enter password or generate one"
-                      value={customPassword}
-                      onChange={(e) => setCustomPassword(e.target.value)}
-                      type="text"
-                      className="bg-background border-border flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const newPassword = generateUrlSafeKey();
-                        setCustomPassword(newPassword);
-                        toast({
-                          title: "Password generated",
-                          description: "Save this password - you'll need it to decrypt the paste!",
-                        });
-                      }}
-                    >
-                      Generate
-                    </Button>
+              <span className="flex items-center gap-2">
+                <ChevronDown className={`h-4 w-4 transition-transform ${showMetadata ? 'rotate-180' : ''}`} />
+                Advanced Options
+              </span>
+            </button>
+            
+            {showMetadata && (
+              <div className="px-4 pb-4 border-t border-border">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+                  {/* Custom Encryption Password */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2 text-foreground">
+                      Custom Encryption Password
+                    </label>
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Enter a strong password"
+                        value={customPassword}
+                        onChange={(e) => {
+                          setCustomPassword(e.target.value);
+                          if (e.target.value) setIsEncrypted(true);
+                        }}
+                        type="password"
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          const newPassword = generateUrlSafeKey();
+                          setCustomPassword(newPassword);
+                          setIsEncrypted(true);
+                          toast({
+                            title: "Password generated",
+                            description: "The password will be included in the share URL.",
+                          });
+                        }}
+                      >
+                        Generate
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      The recipient must have this password to access the secure note.
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {customPassword ? 
-                      "✓ Password set. It will be included in the share URL." : 
-                      "Generate or enter a password to encrypt your paste"
-                    }
+                  
+                  {/* Note Expiration Time */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2 text-foreground">
+                      Note Expiration Time
+                    </label>
+                    <Select value={expiration} onValueChange={setExpiration}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="3 days" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="never">Never</SelectItem>
+                        <SelectItem value="1hour">1 hour</SelectItem>
+                        <SelectItem value="1day">1 day</SelectItem>
+                        <SelectItem value="3days">3 days</SelectItem>
+                        <SelectItem value="1week">1 week</SelectItem>
+                        <SelectItem value="1month">1 month</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Secure note will be deleted if not viewed within this time frame.
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Additional Options */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                  {/* Custom URL */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2 text-foreground">
+                      Custom URL (optional)
+                    </label>
+                    <Input
+                      placeholder="custom-url"
+                      value={customUrl}
+                      onChange={(e) => setCustomUrl(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Create a memorable URL for easy sharing.
+                    </p>
+                  </div>
+                  
+                  {/* Edit Code */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2 text-foreground">
+                      Edit Code (optional)
+                    </label>
+                    <Input
+                      placeholder="secret-edit-code"
+                      value={editCode}
+                      onChange={(e) => setEditCode(e.target.value)}
+                      type="password"
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Protect your paste from unauthorized edits.
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Human Readable Link Option */}
+                <div className="mt-6">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="human-readable"
+                      disabled
+                    />
+                    <label
+                      htmlFor="human-readable"
+                      className="text-sm font-medium text-muted-foreground cursor-not-allowed"
+                    >
+                      Human Readable Link
+                    </label>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 ml-6">
+                    Generate a human-readable secure note URL that's easier to share verbally.
                   </p>
                 </div>
               </div>
-            </div>
-          )}
-          
-          <button
-            className="text-blue-500 hover:text-blue-600 text-sm mt-2"
-            onClick={() => setShowMetadata(!showMetadata)}
-          >
-            + Advanced Options
-          </button>
+            )}
+          </div>
         </div>
         )}
 
-        {/* Desktop Metadata Section */}
-        {!createdEncryptedUrl && showMetadata && (
-          <div className="hidden sm:block mt-4 p-4 bg-muted border border-border">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-              <div>
-                <label
-                  htmlFor="title"
-                  className="block text-sm font-medium mb-1 text-foreground"
-                >
-                  Title (optional)
-                </label>
-                <Input
-                  id="title"
-                  placeholder="Enter title..."
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="bg-background border-border"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="custom-url"
-                  className="block text-sm font-medium mb-1 text-foreground"
-                >
-                  Custom URL (optional)
-                </label>
-                <Input
-                  id="custom-url"
-                  placeholder="custom-url"
-                  value={customUrl}
-                  onChange={(e) => setCustomUrl(e.target.value)}
-                  className="bg-background border-border"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-code"
-                  className="block text-sm font-medium mb-1 text-foreground"
-                >
-                  Edit Code (optional)
-                </label>
-                <Input
-                  id="edit-code"
-                  placeholder="secret-edit-code"
-                  value={editCode}
-                  onChange={(e) => setEditCode(e.target.value)}
-                  type="password"
-                  className="bg-background border-border"
-                />
-              </div>
-            </div>
-            
-            {/* Security Options */}
-            <div className="border-t border-border pt-4">
-              <h3 className="text-sm font-medium mb-3 text-foreground">Security Options</h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Custom Password (shown when encryption is enabled) */}
-                {isEncrypted && (
-                  <div>
-                    <label
-                      htmlFor="password"
-                      className="block text-sm font-medium mb-1 text-foreground"
-                    >
-                      Password (optional)
-                    </label>
-                    <Input
-                      id="password"
-                      placeholder="Auto-generated if empty"
-                      value={customPassword}
-                      onChange={(e) => setCustomPassword(e.target.value)}
-                      type="password"
-                      className="bg-background border-border"
-                    />
-                  </div>
-                )}
-                
-                {/* Expiration */}
-                <div>
-                  <label
-                    htmlFor="expiration"
-                    className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
-                  >
-                    Auto-delete after
-                  </label>
-                  <Select value={expiration} onValueChange={setExpiration}>
-                    <SelectTrigger className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
-                      <SelectValue placeholder="Never" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="never">Never</SelectItem>
-                      <SelectItem value="1hour">1 hour</SelectItem>
-                      <SelectItem value="1day">1 day</SelectItem>
-                      <SelectItem value="1week">1 week</SelectItem>
-                      <SelectItem value="1month">1 month</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                
-                {/* Max Views */}
-                <div>
-                  <label
-                    htmlFor="max-views"
-                    className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"
-                  >
-                    Max views
-                  </label>
-                  <Input
-                    id="max-views"
-                    placeholder="Unlimited"
-                    value={maxViews}
-                    onChange={(e) => setMaxViews(e.target.value)}
-                    type="number"
-                    min="1"
-                    className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
-                  />
-                </div>
-              </div>
-              
-              {isEncrypted && (
-                <div className="mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
-                    🔒 <strong>Encrypted paste:</strong> Content will be encrypted in your browser before uploading. 
-                    The server will never see your original content. Share the full URL (including the password) to allow others to decrypt it.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+
 
         {/* Mobile Actions - Always at bottom on mobile */}
         {!createdEncryptedUrl && (
@@ -944,7 +906,7 @@ Or embed interactive demos:
             size="default"
             className="flex-1 h-11"
           >
-            {createPasteMutation.isPending ? "Creating..." : "Go"}
+            {createPasteMutation.isPending ? "Creating..." : (isEncrypted || customPassword ? "Encrypt and Share" : "Go")}
           </Button>
           
           <Button
@@ -968,7 +930,7 @@ Or embed interactive demos:
             size="sm"
             className="min-h-[40px] px-6"
           >
-            {createPasteMutation.isPending ? "Creating..." : "Go"}
+            {createPasteMutation.isPending ? "Creating..." : (isEncrypted || customPassword ? "Encrypt and Share" : "Go")}
           </Button>
           
           {/* Desktop custom inputs */}
