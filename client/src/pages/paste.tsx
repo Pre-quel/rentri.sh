@@ -12,7 +12,7 @@ import { DecryptDialog } from "@/components/decrypt-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "@/lib/icons";
-import { exportToPDF } from "@/lib/pdf-export";
+// import { exportToPDF } from "@/lib/pdf-export"; // Temporarily disabled due to bundling issue
 // Removed detectSingleIframe import - will implement inline
 import { decryptContent, getPasswordFromUrl, clearPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
@@ -143,12 +143,14 @@ export default function PastePage() {
         ? paste.title.replace(/[^a-z0-9]/gi, "-").toLowerCase()
         : `paste-${slug}`;
 
-      await exportToPDF(contentElement, filename);
-
+      // await exportToPDF(contentElement, filename); // Temporarily disabled
+      
       toast({
-        title: "PDF exported successfully!",
-        description: "Your paste has been downloaded as a PDF file.",
+        title: "PDF export temporarily disabled",
+        description: "PDF export is currently being updated. Please try again later.",
+        variant: "destructive",
       });
+      return; // Exit early
     } catch (error) {
       toast({
         title: "Export failed",
