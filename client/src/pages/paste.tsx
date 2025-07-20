@@ -11,8 +11,7 @@ import Editor from "@/components/editor";
 import { DecryptDialog } from "@/components/decrypt-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "@/lib/icons";
-// import { exportToPDF } from "@/lib/pdf-export"; // Temporarily disabled due to bundling issue
+import { Copy, AlertCircle, Edit, Lock, Unlock } from "@/lib/icons";
 // Removed detectSingleIframe import - will implement inline
 import { decryptContent, getPasswordFromUrl, clearPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
@@ -132,34 +131,7 @@ export default function PastePage() {
     }
   };
 
-  const handleExportPDF = async () => {
-    try {
-      const contentElement = document.getElementById("paste-content");
-      if (!contentElement) {
-        throw new Error("Content not found");
-      }
-
-      const filename = paste?.title
-        ? paste.title.replace(/[^a-z0-9]/gi, "-").toLowerCase()
-        : `paste-${slug}`;
-
-      // await exportToPDF(contentElement, filename); // Temporarily disabled
-      
-      toast({
-        title: "PDF export temporarily disabled",
-        description: "PDF export is currently being updated. Please try again later.",
-        variant: "destructive",
-      });
-      return; // Exit early
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description:
-          "There was an error exporting your paste to PDF. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
+  // PDF export functionality has been removed
 
   if (isLoading) {
     return (
@@ -356,14 +328,7 @@ export default function PastePage() {
               <Copy className="h-4 w-4 mr-2" />
               Share
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleExportPDF}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Export PDF
-            </Button>
+
             {paste.hasEditCode && (
               <Button
                 variant="outline"
