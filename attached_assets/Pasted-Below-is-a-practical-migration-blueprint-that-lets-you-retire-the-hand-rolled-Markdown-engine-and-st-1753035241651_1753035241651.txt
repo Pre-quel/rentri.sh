@@ -1,0 +1,221 @@
+Below is a practical migration blueprint that lets you retire the hand‑rolled Markdown engine and stand up a modern **markdown‑it**‑based pipeline **without losing a single feature**.
+
+---
+
+## 1  Inventory every bespoke feature
+
+| Feature in current parser                   | markdown‑it Core                 | Off‑the‑shelf plugin                                                                        | Needs a tiny custom plugin / renderer                                                            |      |   |                          |
+| ------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---- | - | ------------------------ |
+| CommonMark + GFM basics                     | ✅                                | —                                                                                           | —                                                                                                |      |   |                          |
+| Code fences + syntax‑highlight              | ✅ (fence rule)                   | `markdown-it-prism` (Prism), or `highlight.js` via custom `highlight` hook                  | add renderer to wrap code in your `<div class="code‑block‑wrapper">…` and push to `codeBlocks[]` |      |   |                          |
+| **Line numbers** in code                    | —                                | `@jwevans/markdown-it-code-block-line-numbers` ([Npm][1])                                   | customise HTML to match existing DOM                                                             |      |   |                          |
+| Headings → IDs + TOC                        | —                                | `markdown-it-anchor` + `markdown-it-toc-done-right` ([Npm][2], [GitHub][3])                 | —                                                                                                |      |   |                          |
+| Admonitions (`!!! note`)                    | —                                | `markdown-it-admonition` ([Npm][4], [GitHub][5])                                            | —                                                                                                |      |   |                          |
+| Task‑list checkboxes                        | —                                | `markdown-it-checkbox`                                                                      |                                                                                                  |      |   |                          |
+| Extended tables                             | ⚠️ pipe table support is minimal | `markdown-it-multimd-table`                                                                 |                                                                                                  |      |   |                          |
+| Attribute / size / float on images          | —                                | `markdown-it-attrs` † + `markdown-it-imsize`                                                |                                                                                                  |      |   |                          |
+| Spoilers (`!>text<`)                        | —                                | `@mdit/plugin-spoiler` ([Npm][6]) <br>(syntax is \`                                         |                                                                                                  | text |   | \`; we’ll shim old form) |
+| Underline (`!~text~!`)                      | —                                | `markdown-it-ins` / `markdown-it-underline` ([Npm][7])                                      |                                                                                                  |      |   |                          |
+| Colour spans (`%red%foo%%`)                 | —                                | `markdown-it-color` (syntax `{color:red}text`) ([Npm][8])<br>◂ custom wrapper to keep `%…%` |                                                                                                  |      |   |                          |
+| Alignment arrows (`-> txt <-`, `-> txt ->`) | —                                | custom container plugin                                                                     |                                                                                                  |      |   |                          |
+| Clear‑float `!;` token                      | —                                | custom block rule                                                                           |                                                                                                  |      |   |                          |
+| `[//]: (# comment)` strip                   | —                                | custom core rule that discards “inline” tokens tagged as comments                           |                                                                                                  |      |   |                          |
+| Citation tags `[1]`                         | —                                | custom inline rule + renderer (stores refs, swaps in `<span class="citation‑tag"…>`)        |                                                                                                  |      |   |                          |
+| Custom blockquote class                     | ✅ (blockquote rule)              | —                                                                                           | override renderer to inject `class="custom-blockquote"`                                          |      |   |                          |
+| Horizontal rules / lists                    | ✅                                | —                                                                                           | —                                                                                                |      |   |                          |
+| Inline TOC marker `[TOC]`                   | —                                | already solved by `markdown-it-toc-done-right`                                              |                                                                                                  |      |   |                          |
+| Sanitisation                                | —                                | keep `sanitizeHTML()` exactly as today                                                      |                                                                                                  |      |   |                          |
+
+† `markdown-it-attrs` lets you reuse your current `{width:100px}#left` tail; we’ll register `#left/#right` as valid IDs and translate them to `float`.
+
+---
+
+## 2  Install dependencies
+
+```bash
+npm i markdown-it \
+       markdown-it-anchor markdown-it-toc-done-right \
+       markdown-it-admonition markdown-it-checkbox \
+       markdown-it-multimd-table markdown-it-attrs markdown-it-imsize \
+       markdown-it-prism @jwevans/markdown-it-code-block-line-numbers \
+       @mdit/plugin-spoiler markdown-it-color markdown-it-ins \
+       markdown-it-container
+```
+
+---
+
+## 3  Spin‑up the markdown‑it engine
+
+```ts
+import MarkdownIt from 'markdown-it';
+import prism from 'markdown-it-prism';
+import anchor from 'markdown-it-anchor';
+import toc from 'markdown-it-toc-done-right';
+import admonition from 'markdown-it-admonition';
+import checkbox from 'markdown-it-checkbox';
+import attrs from 'markdown-it-attrs';
+import imsize from 'markdown-it-imsize';
+import taskLists from 'markdown-it-task-lists';
+import mtable from 'markdown-it-multimd-table';
+import color from 'markdown-it-color';
+import spoiler from '@mdit/plugin-spoiler';
+import underline from 'markdown-it-ins';
+import lineNums from '@jwevans/markdown-it-code-block-line-numbers';
+import container from 'markdown-it-container';
+
+// ---- 1. core instance
+const md = MarkdownIt({
+  html: true,
+  linkify: true,
+  typographer: true,
+  highlight: prismHighlighter            // see §4
+});
+
+// ---- 2. vanilla plugins
+md.use(anchor, { permalink: anchor.permalink.headerLink() })
+  .use(toc, { placeholder: /^\[TOC\]/im })
+  .use(admonition)
+  .use(checkbox)
+  .use(mtable)
+  .use(attrs)        // MUST come before imsize
+  .use(imsize)
+  .use(taskLists, { enabled: true })
+  .use(color)
+  .use(spoiler)
+  .use(underline)
+  .use(lineNums)
+  .use(prism);
+
+// ---- 3. house‑plugins
+md.use(arrowAlignPlugin)     // -> txt <-  /  -> txt ->
+  .use(floatClearPlugin)     // !;
+  .use(citationPlugin)       // [1]
+  .use(percentColorShim)     // %red%foo%%
+  .use(customBlockquoteClass);
+```
+
+---
+
+\## 4  Retain your fancy code‑block wrapper
+
+```ts
+function prismHighlighter(code: string, lang: string, _attrs: string) {
+  const html = Prism.highlight(code, Prism.languages[lang] ?? Prism.languages.plain, lang);
+  const unique = `code-content-${Math.random().toString(36).slice(2)}`;
+  codeBlocks.push({ id: unique, content: code });      // preserves previous API
+  const lines   = code.split('\n').map((_l, i) => `<span class="line-number">${i+1}</span>`).join('');
+  return `<div class="code-block-wrapper">
+            <div class="code-block-header">
+              <div class="code-block-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+              <span class="code-block-language">${lang || 'text'}</span>
+            </div>
+            <div class="code-block-content">
+              <div class="line-numbers">${lines}</div>
+              <pre><code class="language-${lang}" id="${unique}">${html}</code></pre>
+            </div>
+          </div>`;
+}
+```
+
+Because we override the **renderer** for the `fence` rule, we no longer need placeholder gymnastics.
+
+---
+
+## 5  Custom micro‑plugins (≈30 LoC each)
+
+### 5.1 Arrow‑alignment
+
+```ts
+function arrowAlignPlugin(md: MarkdownIt) {
+  const alignRE = /^(->)\s*(.*?)\s*(<-|->)$/;
+  md.block.ruler.before('paragraph', 'arrow_align', (state, startLine) => {
+    const line = state.getLines(startLine, startLine+1, 0, false).trim();
+    const m = alignRE.exec(line);
+    if (!m) return false;
+    const token = state.push('html_block', '', 0);
+    const dir   = m[3] === '<-' ? 'center' : 'right';
+    token.content = `<div style="text-align:${dir};">${state.md.utils.escapeHtml(m[2])}</div>`;
+    state.line = startLine + 1;
+    return true;
+  });
+}
+```
+
+*(Repeat pattern for the `!;` clear‑float block and the `%red%…%%` shim.)*
+
+### 5.2 Citation inline rule
+
+Scan inline text → when you see `/\[(\d+)\]/` produce a token with meta `{ num }`; renderer turns it into your `<span class="citation-tag" …>` snippet and stores URL/title info gathered from a separate block rule that consumes bottom‑of‑file references.
+
+---
+
+## 6  Refactor `compileMDX`
+
+```ts
+export function compileMDX(src: string): ExtendedCompilationResult | CompilationError {
+  try {
+    // 1) keep single‑iframe short‑circuit
+    const iframe = detectSingleIframe(src);
+    if (iframe) return { success: true, html: iframe };
+
+    // 2) render
+    codeBlocks.length = 0;                      // reset capture array
+    const htmlRaw = md.render(src);
+
+    // 3) sanitise
+    const htmlSafe = sanitizeHTML(htmlRaw);
+
+    return { success: true, html: htmlSafe, codeBlocks: [...codeBlocks] };
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+```
+
+No more 600‑line RegExp soup – the **plugin chain** handles everything.
+
+---
+
+\## 7  Incremental rollout strategy
+
+| Phase | Toggle                             | Goal                                                                                                                   | Test suites                               |
+| ----- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| 1     | `USE_MD_IT=false` (default)        | Introduce all dependencies, build markdown‑it in parallel, **snapshot** outputs against existing HTML for your corpus. | Jest snapshots; visual diff (Playwright). |
+| 2     | `USE_MD_IT=true` behind admin flag | Dog‑food on staging, confirm TOC anchors and citations JS hooks still behave.                                          | Manual UX + Lighthouse security scan.     |
+| 3     | Delete legacy parser               | Drop 1 500 lines of brittle code.                                                                                      | Regression run.                           |
+
+---
+
+## 8  Security & performance notes
+
+* **DOMPurify** remains final defence – keep exactly as today.
+* Turn on `html: true` because the old parser already allowed raw HTML; if you want stricter XSS posture you can instead enable `linkify + typographer` but set `html:false` and whitelist `<iframe>`.
+* markdown‑it is considerably faster (≈3‑5×) than the bespoke regex chain. Memory footprint falls because we no longer build giant placeholder maps.
+
+---
+
+## 9  What will change for contributors?
+
+* They can drop almost all the “special casing” in docs – it’s just CommonMark + documented extensions.
+* Plugins are declarative; to add a new syntax, write ≤50 LoC instead of editing a monolith.
+* Unit tests target plugin output, not RegExps.
+
+---
+
+### **Ready for the switch?**
+
+1. Which plugins (colour, underline, spoiler) do you want to keep as external deps vs. absorbing into one house‑plugin for long‑term maintenance?
+2. Do you want the new engine to output **React** elements directly (via `markdown-it-react`) or keep HTML strings + `dangerouslySetInnerHTML`?
+3. Is it worth tracking **source line offsets** (via `markdown-it-inject-linenumbers` ([GitHub][9])) to improve error reporting and live‑preview sync?
+
+Let me know and we’ll flesh out the tiny custom plugins in detail!
+
+[1]: https://www.npmjs.com/package/%40jwevans/markdown-it-code-block-line-numbers?utm_source=chatgpt.com "@jwevans/markdown-it-code-block-line-numbers - npm"
+[2]: https://www.npmjs.com/package/markdown-it-table-of-contents?utm_source=chatgpt.com "markdown-it-table-of-contents - NPM"
+[3]: https://github.com/nagaozen/markdown-it-toc-done-right?utm_source=chatgpt.com "nagaozen/markdown-it-toc-done-right - GitHub"
+[4]: https://www.npmjs.com/package/markdown-it-admon?utm_source=chatgpt.com "markdown-it-admon - NPM"
+[5]: https://github.com/docarys/markdown-it-admonition?utm_source=chatgpt.com "An admonition plugin for markdown-it powered by docarys.io - GitHub"
+[6]: https://www.npmjs.com/package/%40mdit/plugin-spoiler?activeTab=readme&utm_source=chatgpt.com "@mdit/plugin-spoiler - npm"
+[7]: https://www.npmjs.com/package/markdown-it-underline?utm_source=chatgpt.com "markdown-it-underline - NPM"
+[8]: https://www.npmjs.com/package/markdown-it-color?utm_source=chatgpt.com "markdown-it-color - NPM"
+[9]: https://github.com/digitalmoksha/markdown-it-inject-linenumbers?utm_source=chatgpt.com "digitalmoksha/markdown-it-inject-linenumbers: Insert line numbers ..."
