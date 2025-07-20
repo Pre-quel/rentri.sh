@@ -1,11 +1,10 @@
 import MarkdownIt from 'markdown-it';
-// Temporarily comment out most plugins to isolate bundling issue
 import anchor from 'markdown-it-anchor';
 import toc from 'markdown-it-toc-done-right';
 import admonition from 'markdown-it-admonition';
 import checkbox from 'markdown-it-checkbox';
 import attrs from 'markdown-it-attrs';
-// import imsize from 'markdown-it-imsize';
+import imsize from './markdown-it-imsize-wrapper';
 import taskLists from 'markdown-it-task-lists';
 import mtable from 'markdown-it-multimd-table';
 import color from 'markdown-it-color';
@@ -251,33 +250,7 @@ function customBlockquoteClass(md: MarkdownIt): void {
   };
 }
 
-// Image resizing plugin for {width:height} syntax
-function imageResizingPlugin(md: MarkdownIt): void {
-  // Process the markdown before it's fully parsed to handle image resize syntax
-  const defaultNormalize = md.normalizeLink;
-  
-  md.normalizeLink = function(url: string): string {
-    return defaultNormalize(url);
-  };
-  
-  // Add a core rule to process images with resize syntax
-  md.core.ruler.before('normalize', 'image_resize_preprocess', (state: StateCore): void => {
-    let src = state.src;
-    
-    // Replace ![alt](url){width:height} with ![alt](url){width="width"}
-    src = src.replace(/!\[([^\]]*)\]\(([^)]+)\)\{(\d+%?)(?::(\d+%?))?\}/g, 
-      (match: string, alt: string, url: string, width: string, height?: string) => {
-        // For percentage widths, use style attribute instead
-        if (width.includes('%')) {
-          return `![${alt}](${url}){style="width: ${width};"}`;
-        } else {
-          return `![${alt}](${url}){width="${width}"}`;
-        }
-      });
-    
-    state.src = src;
-  });
-}
+
 
 // Comment removal plugin
 function commentRemovalPlugin(md: MarkdownIt): void {
@@ -322,9 +295,6 @@ export function createMarkdownItRenderer(): MarkdownIt {
     highlight: prismHighlighter
   });
 
-  // Add custom plugins first that need to run before attrs
-  md.use(imageResizingPlugin); // Must run before attrs plugin
-  
   // Configure plugins in the correct order
   md.use(anchor, { 
     permalink: anchor.permalink.headerLink(),
@@ -342,7 +312,8 @@ export function createMarkdownItRenderer(): MarkdownIt {
     })
     .use(admonition)
     .use(checkbox)
-    .use(attrs) // MUST come after imageResizingPlugin
+    .use(attrs) // MUST come before imsize
+    .use(imsize) // Now using the wrapped markdown-it-imsize plugin
     .use(taskLists, { enabled: true })
     .use(mtable, {
       multiline: true,
@@ -352,8 +323,6 @@ export function createMarkdownItRenderer(): MarkdownIt {
     .use(color)
     .use(spoiler)
     .use(underline);
-    // Temporarily disabled plugins due to bundling issues
-    // .use(imsize)
 
   // Add remaining custom plugins
   md.use(arrowAlignPlugin)
