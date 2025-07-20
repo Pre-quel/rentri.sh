@@ -8,11 +8,13 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Paste from "@/pages/paste";
 import Edit from "@/pages/edit";
+import MarkdownTest from "@/pages/markdown-test";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/markdown-test" component={MarkdownTest} />
       <Route path="/edit/:slug" component={Edit} />
       <Route path="/:slug" component={Paste} />
       <Route component={NotFound} />

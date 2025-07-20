@@ -1,6 +1,7 @@
 import { run } from '@mdx-js/mdx';
 import * as runtime from 'react/jsx-runtime';
 import { sanitizeHTML } from './sanitizer';
+import { renderMarkdownIt } from './markdown-it-renderer';
 
 interface CompilationResult {
   success: true;
@@ -47,17 +48,66 @@ export interface ExtendedCompilationResult {
   codeBlocks?: CodeBlockData[];
 }
 
+// Feature flag for markdown-it rollout
+// Can be controlled via environment variable or localStorage
+function shouldUseMarkdownIt(): boolean {
+  return import.meta.env.VITE_USE_MARKDOWN_IT === 'true' || 
+         (typeof window !== 'undefined' && window.localStorage?.getItem('USE_MARKDOWN_IT') === 'true');
+}
+
 export function compileMDX(content: string): ExtendedCompilationResult | CompilationError {
   try {
-    // Check for single iframe first
+    // Check for single iframe first (works for both implementations)
     const iframe = detectSingleIframe(content);
     if (iframe) {
       return { success: true, html: iframe };
     }
     
-    // Otherwise, use markdown conversion
+    // Choose implementation based on feature flag
+    if (shouldUseMarkdownIt()) {
+      // New markdown-it implementation
+      const { html, codeBlocks } = renderMarkdownIt(content);
+      const sanitizedHtml = sanitizeHTML(html);
+      return { success: true, html: sanitizedHtml, codeBlocks };
+    } else {
+      // Legacy implementation
+      const result = convertMarkdownToHTML(content);
+      return { success: true, ...result };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown compilation error'
+    };
+  }
+}
+
+// Export functions to test both implementations directly
+export function compileMDXLegacy(content: string): ExtendedCompilationResult | CompilationError {
+  try {
+    const iframe = detectSingleIframe(content);
+    if (iframe) {
+      return { success: true, html: iframe };
+    }
     const result = convertMarkdownToHTML(content);
     return { success: true, ...result };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown compilation error'
+    };
+  }
+}
+
+export function compileMDXMarkdownIt(content: string): ExtendedCompilationResult | CompilationError {
+  try {
+    const iframe = detectSingleIframe(content);
+    if (iframe) {
+      return { success: true, html: iframe };
+    }
+    const { html, codeBlocks } = renderMarkdownIt(content);
+    const sanitizedHtml = sanitizeHTML(html);
+    return { success: true, html: sanitizedHtml, codeBlocks };
   } catch (error) {
     return {
       success: false,
