@@ -280,10 +280,13 @@ export function createMarkdownItRenderer(): MarkdownIt {
     permalinkSymbol: ''
   })
     .use(toc, { 
-      placeholder: /^\[TOC\]/im,
+      placeholder: '\\[TOC\\]',
       containerClass: 'table-of-contents',
       containerHeaderHtml: '<h3>Table of Contents</h3>',
-      listType: 'ol'
+      listType: 'ol',
+      listClass: 'toc-list',
+      itemClass: 'toc-item',
+      linkClass: 'toc-link'
     })
     .use(admonition)
     .use(checkbox)
