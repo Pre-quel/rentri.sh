@@ -13,19 +13,23 @@ A web-based text sharing platform that combines advanced MDX formatting, secure 
 
 ## Recent Changes
 
-### January 20, 2025 - Markdown-it Migration
+### January 20, 2025 - Markdown-it Migration (In Progress)
 - Implemented new markdown-it based renderer as replacement for legacy custom parser
 - Created feature flag system for incremental rollout (USE_MARKDOWN_IT)
 - Added test page at `/markdown-test` for side-by-side comparison
-- All custom features preserved:
-  - Code blocks with syntax highlighting and line numbers
+- Fixed critical bundling error by removing problematic markdown-it-imsize dependency
+- Custom features preserved:
+  - Code blocks with syntax highlighting (line numbers pending)
   - Custom syntax: spoilers (!>text<), underline (!~text~!), colors (%red%text%%)
   - Citations with popover functionality
   - Alignment arrows (-> text <-, -> text ->)
-  - Admonitions (!!! note)
-  - Table of Contents generation
+  - Table of Contents generation (fixed placeholder pattern)
   - Comment stripping ([//]: # comments)
-  - Image attributes and floating
+  - Highlighted text (==text==) support added
+  - Image resizing {width%:height%} syntax implemented
+- Known issues:
+  - Admonitions need proper CSS styling
+  - Some plugins temporarily disabled due to bundling issues
 
 ## Project Architecture
 

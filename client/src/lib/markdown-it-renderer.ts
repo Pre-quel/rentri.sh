@@ -236,6 +236,8 @@ function highlightPlugin(md: MarkdownIt): void {
   });
 }
 
+
+
 // Custom blockquote class
 function customBlockquoteClass(md: MarkdownIt): void {
   const defaultRender = md.renderer.rules.blockquote_open || function(tokens, idx, options, env, renderer) {
@@ -251,45 +253,29 @@ function customBlockquoteClass(md: MarkdownIt): void {
 
 // Image resizing plugin for {width:height} syntax
 function imageResizingPlugin(md: MarkdownIt): void {
-  md.core.ruler.after('inline', 'image_resize', (state: StateCore): void => {
-    const tokens = state.tokens;
+  // Process the markdown before it's fully parsed to handle image resize syntax
+  const defaultNormalize = md.normalizeLink;
+  
+  md.normalizeLink = function(url: string): string {
+    return defaultNormalize(url);
+  };
+  
+  // Add a core rule to process images with resize syntax
+  md.core.ruler.before('normalize', 'image_resize_preprocess', (state: StateCore): void => {
+    let src = state.src;
     
-    for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i].type !== 'inline') continue;
-      
-      const children = tokens[i].children || [];
-      
-      for (let j = 0; j < children.length; j++) {
-        const token = children[j];
-        
-        if (token.type === 'image') {
-          // Look for {width%:height%} pattern after the image
-          if (j + 1 < children.length && children[j + 1].type === 'text') {
-            const match = children[j + 1].content.match(/^\{(\d+%?):(\d+%?)\}/);
-            if (match) {
-              const width = match[1];
-              const height = match[2];
-              
-              // Set width attribute
-              if (width && width !== '0' && width !== '0%') {
-                token.attrSet('width', width.includes('%') ? width : width + 'px');
-              }
-              
-              // Set height attribute if not just a percentage placeholder
-              if (height && height !== '0' && height !== '0%' && !height.includes('%')) {
-                token.attrSet('height', height + 'px');
-              }
-              
-              // Remove the resize syntax from the text
-              children[j + 1].content = children[j + 1].content.substring(match[0].length);
-              if (children[j + 1].content === '') {
-                children.splice(j + 1, 1);
-              }
-            }
-          }
+    // Replace ![alt](url){width:height} with ![alt](url){width="width"}
+    src = src.replace(/!\[([^\]]*)\]\(([^)]+)\)\{(\d+%?)(?::(\d+%?))?\}/g, 
+      (match: string, alt: string, url: string, width: string, height?: string) => {
+        // For percentage widths, use style attribute instead
+        if (width.includes('%')) {
+          return `![${alt}](${url}){style="width: ${width};"}`;
+        } else {
+          return `![${alt}](${url}){width="${width}"}`;
         }
-      }
-    }
+      });
+    
+    state.src = src;
   });
 }
 
@@ -336,6 +322,9 @@ export function createMarkdownItRenderer(): MarkdownIt {
     highlight: prismHighlighter
   });
 
+  // Add custom plugins first that need to run before attrs
+  md.use(imageResizingPlugin); // Must run before attrs plugin
+  
   // Configure plugins in the correct order
   md.use(anchor, { 
     permalink: anchor.permalink.headerLink(),
@@ -351,11 +340,9 @@ export function createMarkdownItRenderer(): MarkdownIt {
       itemClass: 'toc-item',
       linkClass: 'toc-link'
     })
-    .use(admonition, {
-      types: ['note', 'warning', 'tip', 'caution', 'important']
-    })
+    .use(admonition)
     .use(checkbox)
-    .use(attrs) // MUST come before imsize
+    .use(attrs) // MUST come after imageResizingPlugin
     .use(taskLists, { enabled: true })
     .use(mtable, {
       multiline: true,
@@ -368,7 +355,7 @@ export function createMarkdownItRenderer(): MarkdownIt {
     // Temporarily disabled plugins due to bundling issues
     // .use(imsize)
 
-  // Add custom plugins
+  // Add remaining custom plugins
   md.use(arrowAlignPlugin)
     .use(floatClearPlugin)
     .use(citationPlugin)
@@ -377,7 +364,6 @@ export function createMarkdownItRenderer(): MarkdownIt {
     .use(legacyUnderlinePlugin)
     .use(highlightPlugin)
     .use(customBlockquoteClass)
-    .use(imageResizingPlugin)
     .use(commentRemovalPlugin);
 
   // Override link renderer to add security attributes
