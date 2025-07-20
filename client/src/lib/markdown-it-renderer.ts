@@ -217,6 +217,25 @@ function legacyUnderlinePlugin(md: MarkdownIt): void {
   });
 }
 
+// Highlight plugin for ==text== syntax
+function highlightPlugin(md: MarkdownIt): void {
+  md.inline.ruler.push('highlight', (state: StateInline): boolean => {
+    const pos = state.pos;
+    const max = state.posMax;
+    
+    if (state.src.charCodeAt(pos) !== 0x3D /* = */ || pos + 1 >= max) return false;
+    if (state.src.charCodeAt(pos + 1) !== 0x3D /* = */) return false;
+    
+    const match = state.src.slice(pos).match(/^==([^=]+)==/);
+    if (!match) return false;
+    
+    const token = state.push('html_inline', '', 0);
+    token.content = `<mark>${md.utils.escapeHtml(match[1])}</mark>`;
+    state.pos = pos + match[0].length;
+    return true;
+  });
+}
+
 // Custom blockquote class
 function customBlockquoteClass(md: MarkdownIt): void {
   const defaultRender = md.renderer.rules.blockquote_open || function(tokens, idx, options, env, renderer) {
@@ -288,7 +307,9 @@ export function createMarkdownItRenderer(): MarkdownIt {
       itemClass: 'toc-item',
       linkClass: 'toc-link'
     })
-    .use(admonition)
+    .use(admonition, {
+      types: ['note', 'warning', 'tip', 'caution', 'important']
+    })
     .use(checkbox)
     .use(attrs) // MUST come before imsize
     .use(taskLists, { enabled: true })
@@ -310,6 +331,7 @@ export function createMarkdownItRenderer(): MarkdownIt {
     .use(percentColorShim)
     .use(legacySpoilerPlugin)
     .use(legacyUnderlinePlugin)
+    .use(highlightPlugin)
     .use(customBlockquoteClass)
     .use(commentRemovalPlugin);
 
