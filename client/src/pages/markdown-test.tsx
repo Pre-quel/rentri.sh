@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { renderMarkdownIt } from "@/lib/mdx";
-import { renderMarkdownIt as renderMarkdownItOld } from "@/lib/markdown-it-renderer";
+import { compileMDX, compileMDXLegacy, compileMDXMarkdownIt } from "@/lib/mdx";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -116,11 +115,11 @@ export default function MarkdownTestPage() {
 
   useEffect(() => {
     // Compile with both implementations for side-by-side comparison
-    const oldImplementationResult = renderMarkdownItOld(content);
-    const newImplementationResult = renderMarkdownIt(content);
+    const legacyResult = compileMDXLegacy(content);
+    const markdownItResult = compileMDXMarkdownIt(content);
     
-    setOldResult(oldImplementationResult);
-    setNewResult(newImplementationResult);
+    setOldResult(legacyResult);
+    setNewResult(markdownItResult);
   }, [content]);
 
   const toggleImplementation = (checked: boolean) => {

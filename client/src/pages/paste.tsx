@@ -11,8 +11,9 @@ import Editor from "@/components/editor";
 import { DecryptDialog } from "@/components/decrypt-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, AlertCircle, Edit, Lock, Unlock } from "@/lib/icons";
-// Removed detectSingleIframe import - will implement inline
+import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "@/lib/icons";
+import { exportToPDF } from "@/lib/pdf-export";
+import { detectSingleIframe } from "@/lib/mdx";
 import { decryptContent, getPasswordFromUrl, clearPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
@@ -99,9 +100,7 @@ export default function PastePage() {
   const displayTitle = decryptedTitle || paste?.title || "";
   
   const isIframeContent = useMemo(() => {
-    if (!displayContent) return false;
-    const trimmed = displayContent.trim();
-    return trimmed.startsWith('<iframe') && trimmed.endsWith('</iframe>');
+    return displayContent ? detectSingleIframe(displayContent) !== null : false;
   }, [displayContent]);
 
   const copyToClipboard = async () => {
@@ -131,7 +130,32 @@ export default function PastePage() {
     }
   };
 
-  // PDF export functionality has been removed
+  const handleExportPDF = async () => {
+    try {
+      const contentElement = document.getElementById("paste-content");
+      if (!contentElement) {
+        throw new Error("Content not found");
+      }
+
+      const filename = paste?.title
+        ? paste.title.replace(/[^a-z0-9]/gi, "-").toLowerCase()
+        : `paste-${slug}`;
+
+      await exportToPDF(contentElement, filename);
+
+      toast({
+        title: "PDF exported successfully!",
+        description: "Your paste has been downloaded as a PDF file.",
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description:
+          "There was an error exporting your paste to PDF. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -328,7 +352,14 @@ export default function PastePage() {
               <Copy className="h-4 w-4 mr-2" />
               Share
             </Button>
-
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export PDF
+            </Button>
             {paste.hasEditCode && (
               <Button
                 variant="outline"
