@@ -1,8 +1,10 @@
-import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
 export async function exportToPDF(element: HTMLElement, filename: string = 'paste-export'): Promise<void> {
   try {
+    // Dynamically import html2canvas to avoid bundling issues
+    const { default: html2canvas } = await import('html2canvas');
+    
     // Create canvas from the element with reduced scale to avoid size limits
     const canvas = await html2canvas(element, {
       scale: 1, // Reduced scale to prevent canvas size issues

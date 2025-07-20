@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useRef } from "react";
-import { compileMDX, detectSingleIframe } from "@/lib/mdx";
+import { renderMarkdownIt } from "@/lib/mdx";
 
 interface MDXPreviewProps {
   content: string;
@@ -9,7 +9,11 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const compiledContent = useMemo(() => {
     try {
-      return compileMDX(content);
+      const result = renderMarkdownIt(content);
+      return {
+        success: true,
+        ...result
+      };
     } catch (error) {
       return {
         success: false,
@@ -19,19 +23,24 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
   }, [content]);
 
   const isIframe = useMemo(() => {
-    return detectSingleIframe(content) !== null;
+    // Simple iframe detection
+    const trimmed = content.trim();
+    return trimmed.startsWith('<iframe') && trimmed.endsWith('</iframe>');
   }, [content]);
   
   // Insert code content as text to prevent HTML interpretation
   useEffect(() => {
-    if (contentRef.current && compiledContent.success && 'codeBlocks' in compiledContent && compiledContent.codeBlocks) {
-      compiledContent.codeBlocks.forEach(block => {
-        const element = contentRef.current?.querySelector(`#${block.id}`);
-        if (element) {
-          // Use textContent to insert as plain text, not HTML
-          element.textContent = block.content;
-        }
-      });
+    if (contentRef.current && compiledContent.success && 'codeBlocks' in compiledContent) {
+      const codeBlocks = (compiledContent as any).codeBlocks;
+      if (codeBlocks && Array.isArray(codeBlocks)) {
+        codeBlocks.forEach((block: { id: string; content: string }) => {
+          const element = contentRef.current?.querySelector(`#${block.id}`);
+          if (element) {
+            // Use textContent to insert as plain text, not HTML
+            element.textContent = block.content;
+          }
+        });
+      }
     }
   }, [compiledContent]);
 

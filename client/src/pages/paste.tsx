@@ -13,7 +13,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "@/lib/icons";
 import { exportToPDF } from "@/lib/pdf-export";
-import { detectSingleIframe } from "@/lib/mdx";
+// Removed detectSingleIframe import - will implement inline
 import { decryptContent, getPasswordFromUrl, clearPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
@@ -100,7 +100,9 @@ export default function PastePage() {
   const displayTitle = decryptedTitle || paste?.title || "";
   
   const isIframeContent = useMemo(() => {
-    return displayContent ? detectSingleIframe(displayContent) !== null : false;
+    if (!displayContent) return false;
+    const trimmed = displayContent.trim();
+    return trimmed.startsWith('<iframe') && trimmed.endsWith('</iframe>');
   }, [displayContent]);
 
   const copyToClipboard = async () => {
