@@ -18,6 +18,18 @@ This is a test document to compare the **old** and **new** markdown implementati
 - ~~Strikethrough~~
 - ==Highlighted text==
 
+### Lists with Emoji Bullets
+Crystal HCl
+💠 100mg ............ $45
+💠 250mg ............ $80
+➡️ 500mg .......... $160
+➡️ 1 gram ........... $240
+➡️ 2 grams ......... $420
+➡️ 3.5 grams ..... $600
+➡️ 7 grams ........ $1.0k
+➡️ 14 grams ....... $1.6k
+➡️ 28 grams ...... $2.8k
+
 ### Code Blocks
 \`\`\`javascript
 function hello() {
@@ -56,6 +68,9 @@ function hello() {
 
 ### Images with attributes
 ![Test Image](https://via.placeholder.com/150){width:100px}#right
+
+### Image with 50% resize
+![2C-I](https://i.imgur.com/jEICTUj.jpeg){50%:50%}
 
 ### Table of Contents
 [TOC]

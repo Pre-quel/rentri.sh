@@ -249,6 +249,50 @@ function customBlockquoteClass(md: MarkdownIt): void {
   };
 }
 
+// Image resizing plugin for {width:height} syntax
+function imageResizingPlugin(md: MarkdownIt): void {
+  md.core.ruler.after('inline', 'image_resize', (state: StateCore): void => {
+    const tokens = state.tokens;
+    
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].type !== 'inline') continue;
+      
+      const children = tokens[i].children || [];
+      
+      for (let j = 0; j < children.length; j++) {
+        const token = children[j];
+        
+        if (token.type === 'image') {
+          // Look for {width%:height%} pattern after the image
+          if (j + 1 < children.length && children[j + 1].type === 'text') {
+            const match = children[j + 1].content.match(/^\{(\d+%?):(\d+%?)\}/);
+            if (match) {
+              const width = match[1];
+              const height = match[2];
+              
+              // Set width attribute
+              if (width && width !== '0' && width !== '0%') {
+                token.attrSet('width', width.includes('%') ? width : width + 'px');
+              }
+              
+              // Set height attribute if not just a percentage placeholder
+              if (height && height !== '0' && height !== '0%' && !height.includes('%')) {
+                token.attrSet('height', height + 'px');
+              }
+              
+              // Remove the resize syntax from the text
+              children[j + 1].content = children[j + 1].content.substring(match[0].length);
+              if (children[j + 1].content === '') {
+                children.splice(j + 1, 1);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
 // Comment removal plugin
 function commentRemovalPlugin(md: MarkdownIt): void {
   md.core.ruler.push('remove_comments', (state: StateCore): void => {
@@ -333,6 +377,7 @@ export function createMarkdownItRenderer(): MarkdownIt {
     .use(legacyUnderlinePlugin)
     .use(highlightPlugin)
     .use(customBlockquoteClass)
+    .use(imageResizingPlugin)
     .use(commentRemovalPlugin);
 
   // Override link renderer to add security attributes
