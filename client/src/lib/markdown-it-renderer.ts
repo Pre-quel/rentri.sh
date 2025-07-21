@@ -1,57 +1,468 @@
 import MarkdownIt from 'markdown-it';
-import anchor from 'markdown-it-anchor';
-import toc from 'markdown-it-toc-done-right';
-import admonition from 'markdown-it-admonition';
-import checkbox from 'markdown-it-checkbox';
-import attrs from 'markdown-it-attrs';
-import imsize from './markdown-it-imsize-wrapper';
-import taskLists from 'markdown-it-task-lists';
-import mtable from 'markdown-it-multimd-table';
-import color from 'markdown-it-color';
-import { spoiler } from '@mdit/plugin-spoiler';
-import underline from 'markdown-it-ins';
-// import container from 'markdown-it-container';
-// import Prism from 'prismjs';
-// Using any for state types since markdown-it doesn't export proper types for these
-type StateCore = any;
-type StateBlock = any;
-type StateInline = any;
 
-// Load Prism languages - temporarily disabled due to bundling issues
-// import 'prismjs/components/prism-javascript';
-// import 'prismjs/components/prism-typescript';
-// import 'prismjs/components/prism-jsx';
-// import 'prismjs/components/prism-tsx';
-// import 'prismjs/components/prism-css';
-// import 'prismjs/components/prism-python';
-// import 'prismjs/components/prism-java';
-// import 'prismjs/components/prism-sql';
-// import 'prismjs/components/prism-bash';
-// import 'prismjs/components/prism-json';
-// import 'prismjs/components/prism-yaml';
-// import 'prismjs/components/prism-markdown';
+// Initialize markdown-it
+const md = new MarkdownIt({
+  html: true,
+  linkify: true,
+  typographer: true,
+  breaks: true
+});
 
-// Code blocks storage
-let codeBlocks: Array<{ id: string; content: string }> = [];
+// Custom plugin for image sizing (replacement for markdown-it-imsize)
+function imageSizePlugin(md) {
+  // Override the image inline rule to handle {width:height} syntax
+  md.inline.ruler.before('image', 'image_with_size', function(state, silent) {
+    const oldPos = state.pos;
+    const max = state.posMax;
 
-// Custom highlighter that matches the existing code block structure
-function prismHighlighter(code: string, lang: string): string {
-  const language = lang || 'text';
-  // Temporarily disable syntax highlighting due to bundling issues
-  // Just escape HTML entities for now
-  let highlightedCode = code
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;');
-  
-  const unique = `code-content-${Math.random().toString(36).slice(2)}`;
-  codeBlocks.push({ id: unique, content: code });
-  
-  const lines = code.split('\n');
+    // Check for ![
+    if (state.src.charCodeAt(state.pos) !== 0x21 /* ! */) return false;
+    if (state.src.charCodeAt(state.pos + 1) !== 0x5B /* [ */) return false;
+
+    const labelStart = state.pos + 2;
+    const labelEnd = state.md.helpers.parseLinkLabel(state, state.pos + 1, false);
+
+    // parser failed to find ']', so it's not a valid link
+    if (labelEnd < 0) return false;
+
+    let pos = labelEnd + 1;
+    if (pos < max && state.src.charCodeAt(pos) === 0x28 /* ( */) {
+      //
+      // Inline link
+      //
+
+      // [link](  <href>  "title"  )
+      //        ^^ skipping these spaces
+      pos++;
+      for (; pos < max; pos++) {
+        const code = state.src.charCodeAt(pos);
+        if (!md.utils.isSpace(code) && code !== 0x0A) break;
+      }
+      if (pos >= max) return false;
+
+      // [link](  <href>  "title"  )
+      //          ^^^^^^ parsing link destination
+      const start = pos;
+      const res = state.md.helpers.parseLinkDestination(state.src, pos, state.posMax);
+      if (res.ok) {
+        let href = state.md.normalizeLink(res.str);
+        if (state.md.validateLink(href)) {
+          pos = res.pos;
+
+          // [link](  <href>  "title"  )
+          //                ^^ skipping these spaces
+          for (; pos < max; pos++) {
+            const code = state.src.charCodeAt(pos);
+            if (!md.utils.isSpace(code) && code !== 0x0A) break;
+          }
+
+          // [link](  <href>  "title"  )
+          //                  ^^^^^^^ parsing link title
+          let title = '';
+          if (pos < max && state.src.charCodeAt(pos) === 0x22 /* " */) {
+            const titleRes = state.md.helpers.parseLinkTitle(state.src, pos, state.posMax);
+            if (titleRes.ok) {
+              title = titleRes.str;
+              pos = titleRes.pos;
+
+              // [link](  <href>  "title"  )
+              //                         ^^ skipping these spaces
+              for (; pos < max; pos++) {
+                const code = state.src.charCodeAt(pos);
+                if (!md.utils.isSpace(code) && code !== 0x0A) break;
+              }
+            }
+          }
+
+          if (pos >= max || state.src.charCodeAt(pos) !== 0x29 /* ) */) {
+            // parsing a valid link failed, restore old pos
+            state.pos = oldPos;
+            return false;
+          }
+          pos++;
+
+          // NOW CHECK FOR OUR CUSTOM {width:height} SYNTAX AFTER THE )
+          let width = '';
+          let height = '';
+          let hasSize = false;
+
+          if (pos < max && state.src.charCodeAt(pos) === 0x7B /* { */) {
+            const sizeMatch = state.src.slice(pos).match(/^\{([^:}]*):?([^}]*)\}/);
+            if (sizeMatch) {
+              width = sizeMatch[1] ? sizeMatch[1].trim() : '';
+              height = sizeMatch[2] ? sizeMatch[2].trim() : '';
+              hasSize = true;
+              pos += sizeMatch[0].length;
+            }
+          }
+
+          // Check for #left or #right float syntax after size (or after ) if no size)
+          let float = '';
+          if (pos < max && state.src.charCodeAt(pos) === 0x23 /* # */) {
+            const floatMatch = state.src.slice(pos).match(/^#(left|right)/);
+            if (floatMatch) {
+              float = floatMatch[1];
+              pos += floatMatch[0].length;
+            }
+          }
+
+          if (!silent) {
+            const label = state.src.slice(labelStart, labelEnd);
+            const token = state.push('image', 'img', 0);
+            token.attrs = [['src', href], ['alt', label]];
+            if (title) {
+              token.attrPush(['title', title]);
+            }
+
+            // Build style attribute
+            let style = 'max-width: 100%; height: auto;';
+
+            if (width || height) {
+              if (width) {
+                const widthValue = width.includes('%') || width.includes('px') || width.includes('em') || width.includes('rem') 
+                  ? width 
+                  : width + 'px';
+                style += ` width: ${widthValue};`;
+              }
+
+              if (height) {
+                const heightValue = height.includes('%') || height.includes('px') || height.includes('em') || height.includes('rem')
+                  ? height
+                  : height + 'px';
+                style += ` height: ${heightValue};`;
+              }
+            }
+
+            if (float) {
+              style += ` float: ${float}; margin: 10px;`;
+            }
+
+            token.attrPush(['style', style]);
+            token.children = [];
+          }
+
+          state.pos = pos;
+          state.posMax = max;
+          return true;
+        }
+      }
+    }
+
+    // Could not parse as our custom image, let the default image rule handle it
+    return false;
+  });
+
+  // Disable the default image rule since we're handling it
+  md.inline.ruler.disable('image');
+
+  // Re-enable it after our rule so it can handle cases we don't
+  md.inline.ruler.enable('image');
+}
+
+// Apply the custom image size plugin
+md.use(imageSizePlugin);
+
+// Custom renderer for headings with IDs
+md.renderer.rules.heading_open = function(tokens, idx, options, env, renderer) {
+  const token = tokens[idx];
+  const nextToken = tokens[idx + 1];
+  const content = nextToken ? nextToken.content : '';
+  const id = content.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+
+  // Add id attribute
+  token.attrSet('id', id);
+
+  // Store heading info in env for TOC generation
+  if (!env.headings) {
+    env.headings = [];
+  }
+  const level = parseInt(token.tag.substr(1));
+  env.headings.push({ level, text: content, id });
+
+  return renderer.renderToken(tokens, idx, options);
+};
+
+// Plugin for admonitions
+function admonitionPlugin(md) {
+  const admonitionRegex = /^!!!\s*(\w+)(?:\s+"([^"]*)"|\s+(.+?))?$/;
+
+  md.block.ruler.before('paragraph', 'admonition', function(state, startLine, endLine, silent) {
+    let pos = state.bMarks[startLine] + state.tShift[startLine];
+    let max = state.eMarks[startLine];
+
+    // Check if line matches admonition syntax
+    const lineText = state.src.slice(pos, max);
+    const match = lineText.match(admonitionRegex);
+
+    if (!match) return false;
+    if (silent) return true;
+
+    const type = match[1].toLowerCase();
+    const title = match[2] || match[3] || type.charAt(0).toUpperCase() + type.slice(1);
+
+    let nextLine = startLine;
+    let contentLines = [];
+
+    // Find all content lines (4-space indented)
+    for (nextLine = startLine + 1; nextLine < endLine; nextLine++) {
+      pos = state.bMarks[nextLine] + state.tShift[nextLine];
+      max = state.eMarks[nextLine];
+      const line = state.src.slice(pos, max);
+
+      if (line.trim() === '') {
+        contentLines.push('');
+        continue;
+      }
+
+      if (!line.startsWith('    ')) {
+        break;
+      }
+
+      contentLines.push(line.substring(4));
+    }
+
+    // Create tokens
+    let token = state.push('html_block', '', 0);
+    token.content = `<div class="admonition admonition-${type}"><p class="admonition-title">${title}</p><div class="admonition-content">`;
+
+    // Parse content as markdown
+    if (contentLines.length > 0) {
+      const oldLineMax = state.lineMax;
+      state.lineMax = state.line + contentLines.length;
+
+      // Create a temporary state for parsing the content
+      const contentMd = contentLines.join('\n');
+      const tempTokens = [];
+      state.md.block.parse(contentMd, state.md, state.env, tempTokens);
+
+      // Add parsed tokens
+      tempTokens.forEach(t => state.tokens.push(t));
+
+      state.lineMax = oldLineMax;
+    }
+
+    token = state.push('html_block', '', 0);
+    token.content = '</div></div>';
+
+    state.line = nextLine;
+    return true;
+  });
+}
+
+md.use(admonitionPlugin);
+
+// Plugin for text alignment
+function alignmentPlugin(md) {
+  md.block.ruler.before('paragraph', 'alignment', function(state, startLine, endLine, silent) {
+    const pos = state.bMarks[startLine] + state.tShift[startLine];
+    const max = state.eMarks[startLine];
+    const line = state.src.slice(pos, max);
+
+    let match;
+    let alignment = '';
+
+    if ((match = line.match(/^->\s*(.*?)\s*<-$/))) {
+      alignment = 'center';
+    } else if ((match = line.match(/^->\s*(.*?)\s*->$/))) {
+      alignment = 'right';
+    }
+
+    if (!match) return false;
+    if (silent) return true;
+
+    const content = match[1];
+
+    let token = state.push('html_block', '', 0);
+    token.content = `<div style="text-align: ${alignment};">${md.utils.escapeHtml(content)}</div>`;
+
+    state.line = startLine + 1;
+    return true;
+  });
+}
+
+md.use(alignmentPlugin);
+
+// Plugin for colored text
+function colorPlugin(md) {
+  md.inline.ruler.before('emphasis', 'color', function(state, silent) {
+    const start = state.pos;
+    const marker = state.src.charCodeAt(start);
+
+    if (marker !== 0x25 /* % */) return false;
+
+    const match = state.src.slice(start).match(/^%(\w+)%\s*([^%]+?)\s*%%/);
+    if (!match) return false;
+
+    if (!silent) {
+      const color = match[1];
+      const text = match[2];
+      const colorValue = getColorValue(color);
+
+      let token = state.push('html_inline', '', 0);
+      token.content = `<span style="color: ${colorValue};">${md.utils.escapeHtml(text)}</span>`;
+    }
+
+    state.pos = start + match[0].length;
+    return true;
+  });
+}
+
+md.use(colorPlugin);
+
+// Plugin for spoilers
+function spoilerPlugin(md) {
+  md.inline.ruler.before('emphasis', 'spoiler', function(state, silent) {
+    const start = state.pos;
+
+    if (state.src.charCodeAt(start) !== 0x21 /* ! */ ||
+        state.src.charCodeAt(start + 1) !== 0x3E /* > */) {
+      return false;
+    }
+
+    const endMarker = state.src.indexOf('<', start + 2);
+    if (endMarker === -1) return false;
+
+    if (!silent) {
+      const content = state.src.slice(start + 2, endMarker);
+
+      let token = state.push('html_inline', '', 0);
+      token.content = `<span class="spoiler">${md.utils.escapeHtml(content)}</span>`;
+    }
+
+    state.pos = endMarker + 1;
+    return true;
+  });
+}
+
+md.use(spoilerPlugin);
+
+// Plugin for underlined text
+function underlinePlugin(md) {
+  md.inline.ruler.before('emphasis', 'underline', function(state, silent) {
+    const start = state.pos;
+
+    if (state.src.slice(start, start + 2) !== '!~') return false;
+
+    const endMarker = state.src.indexOf('~!', start + 2);
+    if (endMarker === -1) return false;
+
+    if (!silent) {
+      const content = state.src.slice(start + 2, endMarker);
+
+      let token = state.push('html_inline', '', 0);
+      token.content = `<span style="text-decoration: underline;">${md.utils.escapeHtml(content)}</span>`;
+    }
+
+    state.pos = endMarker + 2;
+    return true;
+  });
+}
+
+md.use(underlinePlugin);
+
+// Plugin for citations
+function citationPlugin(md) {
+  md.block.ruler.after('reference', 'citation_def', function(state, startLine, endLine, silent) {
+    const pos = state.bMarks[startLine] + state.tShift[startLine];
+    const max = state.eMarks[startLine];
+    const line = state.src.slice(pos, max);
+
+    const match = line.match(/^\[(\d+)\](?::|\s)\s*([^\s]+)(?:\s+"([^"]+)")?$/);
+    if (!match) return false;
+    if (silent) return true;
+
+    const [, number, url, title] = match;
+    let cleanTitle = title || url;
+    cleanTitle = cleanTitle.replace(/\s*\[[^\]]+\]\s*$/, '').trim();
+
+    if (!state.env.citations) {
+      state.env.citations = new Map();
+    }
+    state.env.citations.set(number, { url, title: cleanTitle });
+
+    state.line = startLine + 1;
+    return true;
+  });
+
+  md.inline.ruler.after('link', 'citation_ref', function(state, silent) {
+    const start = state.pos;
+    const match = state.src.slice(start).match(/^(?:\[[^\]]+\])?\[(\d+)\]/);
+
+    if (!match) return false;
+    if (!silent && state.env.citations && state.env.citations.has(match[1])) {
+      const citation = state.env.citations.get(match[1]);
+      const num = match[1];
+
+      let token = state.push('html_inline', '', 0);
+      token.content = `<span class="citation-tag" data-citation="${escapeHtml(num)}" data-url="${escapeHtml(citation.url)}" data-title="${escapeHtml(citation.title)}">[${num}]</span>`;
+    }
+
+    state.pos = start + match[0].length;
+    return true;
+  });
+}
+
+md.use(citationPlugin);
+
+// Plugin for checkboxes
+function checkboxPlugin(md) {
+  md.core.ruler.after('inline', 'checkbox', function(state) {
+    const tokens = state.tokens;
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].type !== 'inline') continue;
+
+      const content = tokens[i].content;
+      const checkedMatch = content.match(/^- \[x\]\s+(.+)$/);
+      const uncheckedMatch = content.match(/^- \[ \]\s+(.+)$/);
+
+      if (checkedMatch || uncheckedMatch) {
+        const isChecked = !!checkedMatch;
+        const text = checkedMatch ? checkedMatch[1] : uncheckedMatch[1];
+
+        tokens[i].content = '';
+        tokens[i].children = [{
+          type: 'html_inline',
+          tag: '',
+          attrs: null,
+          map: null,
+          nesting: 0,
+          level: 0,
+          children: null,
+          content: `<label><input type="checkbox" ${isChecked ? 'checked' : ''} disabled> ${text}</label>`,
+          markup: '',
+          info: '',
+          meta: null,
+          block: false,
+          hidden: false
+        }];
+      }
+    }
+    return true;
+  });
+}
+
+md.use(checkboxPlugin);
+
+// Custom renderer for code blocks
+md.renderer.rules.fence = function(tokens, idx, options, env, renderer) {
+  const token = tokens[idx];
+  const language = token.info || 'text';
+  const code = token.content;
+
+  const lines = code.split('\n').filter(line => line !== '');
   const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
-  
+
+  const codeId = `code-content-${idx}-${Date.now()}`;
+
+  // Store code block data in env
+  if (!env.codeBlocks) {
+    env.codeBlocks = [];
+  }
+  env.codeBlocks.push({
+    id: codeId,
+    content: code.trim()
+  });
+
   return `<div class="code-block-wrapper">
     <div class="code-block-header">
       <div class="code-block-dots">
@@ -63,219 +474,14 @@ function prismHighlighter(code: string, lang: string): string {
     </div>
     <div class="code-block-content">
       <div class="line-numbers">${lineNumbers}</div>
-      <pre><code class="language-${language}" id="${unique}">${highlightedCode}</code></pre>
+      <pre><code class="language-${language}" id="${codeId}"></code></pre>
     </div>
   </div>`;
-}
+};
 
-// Arrow alignment plugin
-function arrowAlignPlugin(md: MarkdownIt): void {
-  const alignRE = /^(->)\s*(.*?)\s*(<-|->)$/;
-  
-  md.block.ruler.before('paragraph', 'arrow_align', (state: StateBlock, startLine: number): boolean => {
-    const line = state.getLines(startLine, startLine + 1, 0, false).trim();
-    const m = alignRE.exec(line);
-    if (!m) return false;
-    
-    const token = state.push('html_block', '', 0);
-    const dir = m[3] === '<-' ? 'center' : 'right';
-    const content = state.md.utils.escapeHtml(m[2]);
-    token.content = `<div style="text-align:${dir};">${content}</div>`;
-    token.map = [startLine, state.line];
-    state.line = startLine + 1;
-    return true;
-  });
-}
-
-// Float clear plugin
-function floatClearPlugin(md: MarkdownIt): void {
-  md.block.ruler.before('paragraph', 'float_clear', (state: StateBlock, startLine: number): boolean => {
-    const line = state.getLines(startLine, startLine + 1, 0, false).trim();
-    if (line === '!;') {
-      const token = state.push('html_block', '', 0);
-      token.content = '<div style="clear: both;"></div>';
-      token.map = [startLine, state.line];
-      state.line = startLine + 1;
-      return true;
-    }
-    return false;
-  });
-}
-
-// Citation plugin
-function citationPlugin(md: MarkdownIt): void {
-  // Store citation data
-  const citations = new Map<string, { url: string; title: string }>();
-  
-  // Process citation definitions at the bottom of the document
-  md.core.ruler.push('citation_definitions', (state: StateCore): void => {
-    const tokens = state.tokens;
-    for (let i = tokens.length - 1; i >= 0; i--) {
-      const token = tokens[i];
-      if (token.type === 'inline' && token.content) {
-        const citationMatch = token.content.match(/^\[(\d+)\](?::|\s)\s*([^\s]+)(?:\s+"([^"]+)")?$/);
-        if (citationMatch) {
-          const [, num, url, title] = citationMatch;
-          let cleanTitle = title || url;
-          cleanTitle = cleanTitle.replace(/\s*\[[^\]]+\]\s*$/, '').trim();
-          citations.set(num, { url, title: cleanTitle });
-          
-          // Remove this token and its parent paragraph
-          if (i > 0 && tokens[i - 1].type === 'paragraph_open' && 
-              i < tokens.length - 1 && tokens[i + 1].type === 'paragraph_close') {
-            tokens.splice(i - 1, 3);
-            i -= 2;
-          }
-        }
-      }
-    }
-  });
-  
-  // Replace citation markers with interactive elements
-  md.inline.ruler.push('citation_markers', (state: StateInline): boolean => {
-    const pos = state.pos;
-    const max = state.posMax;
-    
-    if (state.src.charCodeAt(pos) !== 0x5B /* [ */) return false;
-    
-    // Check for [number] pattern
-    const match = state.src.slice(pos).match(/^\[(\d+)\]/);
-    if (!match) return false;
-    
-    const num = match[1];
-    const citation = citations.get(num);
-    
-    if (citation) {
-      const token = state.push('html_inline', '', 0);
-      token.content = `<span class="citation-tag" data-citation="${md.utils.escapeHtml(num)}" data-url="${md.utils.escapeHtml(citation.url)}" data-title="${md.utils.escapeHtml(citation.title)}">[${md.utils.escapeHtml(num)}]</span>`;
-      state.pos = pos + match[0].length;
-      return true;
-    }
-    
-    return false;
-  });
-}
-
-// Percent color shim plugin
-function percentColorShim(md: MarkdownIt): void {
-  md.inline.ruler.push('percent_color', (state: StateInline): boolean => {
-    const pos = state.pos;
-    const max = state.posMax;
-    
-    if (state.src.charCodeAt(pos) !== 0x25 /* % */) return false;
-    
-    const match = state.src.slice(pos).match(/^%(\w+)%\s*([^%]+)\s*%%/);
-    if (!match) return false;
-    
-    const color = match[1];
-    const text = match[2];
-    const colorValue = getColorValue(color);
-    
-    const token = state.push('html_inline', '', 0);
-    token.content = `<span style="color: ${colorValue};">${md.utils.escapeHtml(text)}</span>`;
-    state.pos = pos + match[0].length;
-    return true;
-  });
-}
-
-// Legacy spoiler syntax plugin (!>text<)
-function legacySpoilerPlugin(md: MarkdownIt): void {
-  md.inline.ruler.push('legacy_spoiler', (state: StateInline): boolean => {
-    const pos = state.pos;
-    const max = state.posMax;
-    
-    if (state.src.charCodeAt(pos) !== 0x21 /* ! */ || pos + 1 >= max) return false;
-    if (state.src.charCodeAt(pos + 1) !== 0x3E /* > */) return false;
-    
-    const match = state.src.slice(pos).match(/^!>([^<]+)</);
-    if (!match) return false;
-    
-    const token = state.push('html_inline', '', 0);
-    token.content = `<span class="spoiler">${md.utils.escapeHtml(match[1])}</span>`;
-    state.pos = pos + match[0].length;
-    return true;
-  });
-}
-
-// Legacy underline syntax plugin (!~text~!)
-function legacyUnderlinePlugin(md: MarkdownIt): void {
-  md.inline.ruler.push('legacy_underline', (state: StateInline): boolean => {
-    const pos = state.pos;
-    const max = state.posMax;
-    
-    if (state.src.charCodeAt(pos) !== 0x21 /* ! */ || pos + 1 >= max) return false;
-    if (state.src.charCodeAt(pos + 1) !== 0x7E /* ~ */) return false;
-    
-    const match = state.src.slice(pos).match(/^!~([^~]+)~!/);
-    if (!match) return false;
-    
-    const token = state.push('html_inline', '', 0);
-    token.content = `<span style="text-decoration: underline;">${md.utils.escapeHtml(match[1])}</span>`;
-    state.pos = pos + match[0].length;
-    return true;
-  });
-}
-
-// Highlight plugin for ==text== syntax
-function highlightPlugin(md: MarkdownIt): void {
-  md.inline.ruler.push('highlight', (state: StateInline): boolean => {
-    const pos = state.pos;
-    const max = state.posMax;
-    
-    if (state.src.charCodeAt(pos) !== 0x3D /* = */ || pos + 1 >= max) return false;
-    if (state.src.charCodeAt(pos + 1) !== 0x3D /* = */) return false;
-    
-    const match = state.src.slice(pos).match(/^==([^=]+)==/);
-    if (!match) return false;
-    
-    const token = state.push('html_inline', '', 0);
-    token.content = `<mark>${md.utils.escapeHtml(match[1])}</mark>`;
-    state.pos = pos + match[0].length;
-    return true;
-  });
-}
-
-
-
-// Custom blockquote class
-function customBlockquoteClass(md: MarkdownIt): void {
-  const defaultRender = md.renderer.rules.blockquote_open || function(tokens, idx, options, env, renderer) {
-    return renderer.renderToken(tokens, idx, options);
-  };
-  
-  md.renderer.rules.blockquote_open = function(tokens, idx, options, env, renderer) {
-    const token = tokens[idx];
-    token.attrSet('class', 'custom-blockquote');
-    return defaultRender(tokens, idx, options, env, renderer);
-  };
-}
-
-
-
-// Comment removal plugin
-function commentRemovalPlugin(md: MarkdownIt): void {
-  md.core.ruler.push('remove_comments', (state: StateCore): void => {
-    const tokens = state.tokens;
-    for (let i = tokens.length - 1; i >= 0; i--) {
-      const token = tokens[i];
-      if (token.type === 'inline' && token.content) {
-        // Check if entire line is a comment
-        if (token.content.match(/^\[\/\/\]:\s*(?:\(.*\)|#.*)$/)) {
-          // Remove this token and its parent paragraph if it exists
-          if (i > 0 && tokens[i - 1].type === 'paragraph_open' && 
-              i < tokens.length - 1 && tokens[i + 1].type === 'paragraph_close') {
-            tokens.splice(i - 1, 3);
-            i -= 2;
-          }
-        }
-      }
-    }
-  });
-}
-
-// Helper function for color values
-function getColorValue(color: string): string {
-  const colors: Record<string, string> = {
+// Helper functions
+function getColorValue(color) {
+  const colors = {
     red: '#ff0000', green: '#008000', blue: '#0000ff', yellow: '#ffff00',
     orange: '#ffa500', purple: '#800080', pink: '#ffc0cb', brown: '#a52a2a',
     black: '#000000', white: '#ffffff', gray: '#808080', grey: '#808080',
@@ -286,113 +492,106 @@ function getColorValue(color: string): string {
   return colors[color.toLowerCase()] || color;
 }
 
-// Create and configure the markdown-it instance
-export function createMarkdownItRenderer(): MarkdownIt {
-  const md = new MarkdownIt({
-    html: true,
-    linkify: true,
-    typographer: true,
-    highlight: prismHighlighter
-  });
-
-  // Configure plugins in the correct order
-  md.use(anchor, { 
-    permalink: anchor.permalink.headerLink(),
-    permalinkBefore: true,
-    permalinkSymbol: ''
-  })
-    .use(toc, { 
-      placeholder: '\\[TOC\\]',
-      containerClass: 'table-of-contents',
-      containerHeaderHtml: '<h3>Table of Contents</h3>',
-      listType: 'ol',
-      listClass: 'toc-list',
-      itemClass: 'toc-item',
-      linkClass: 'toc-link'
-    })
-    .use(admonition)
-    .use(checkbox)
-    .use(attrs) // MUST come before imsize
-    .use(imsize) // Now using the wrapped markdown-it-imsize plugin
-    .use(taskLists, { enabled: true })
-    .use(mtable, {
-      multiline: true,
-      rowspan: true,
-      headerless: true
-    })
-    .use(color)
-    .use(spoiler)
-    .use(underline);
-
-  // Add remaining custom plugins
-  md.use(arrowAlignPlugin)
-    .use(floatClearPlugin)
-    .use(citationPlugin)
-    .use(percentColorShim)
-    .use(legacySpoilerPlugin)
-    .use(legacyUnderlinePlugin)
-    .use(highlightPlugin)
-    .use(customBlockquoteClass)
-    .use(commentRemovalPlugin);
-
-  // Override link renderer to add security attributes
-  const defaultLinkRender = md.renderer.rules.link_open || function(tokens, idx, options, env, renderer) {
-    return renderer.renderToken(tokens, idx, options);
-  };
-  
-  md.renderer.rules.link_open = function(tokens, idx, options, env, renderer) {
-    const token = tokens[idx];
-    token.attrSet('target', '_blank');
-    token.attrSet('rel', 'noopener noreferrer');
-    return defaultLinkRender(tokens, idx, options, env, renderer);
-  };
-
-  // Override image renderer to support floating
-  const defaultImageRender = md.renderer.rules.image || function(tokens, idx, options, env, renderer) {
-    return renderer.renderToken(tokens, idx, options);
-  };
-  
-  md.renderer.rules.image = function(tokens, idx, options, env, renderer) {
-    const token = tokens[idx];
-    const srcIndex = token.attrIndex('src');
-    const altIndex = token.attrIndex('alt');
-    
-    if (srcIndex >= 0 && altIndex >= 0) {
-      const src = token.attrs![srcIndex][1];
-      const alt = token.attrs![altIndex][1];
-      
-      // Check for float attributes
-      const floatLeft = token.attrGet('id') === 'left';
-      const floatRight = token.attrGet('id') === 'right';
-      
-      let style = 'max-width: 100%; height: auto;';
-      
-      // Apply width/height from attrs
-      const width = token.attrGet('width');
-      const height = token.attrGet('height');
-      if (width) style += ` width: ${width};`;
-      if (height) style += ` height: ${height};`;
-      
-      // Apply float
-      if (floatLeft) style += ' float: left; margin: 10px;';
-      if (floatRight) style += ' float: right; margin: 10px;';
-      
-      return `<img src="${md.utils.escapeHtml(src)}" alt="${md.utils.escapeHtml(alt)}" style="${style}" />`;
-    }
-    
-    return defaultImageRender(tokens, idx, options, env, renderer);
-  };
-
-  return md;
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;');
 }
 
-// Export the render function
-export function renderMarkdownIt(content: string): { html: string; codeBlocks: Array<{ id: string; content: string }> } {
-  // Reset code blocks array
-  codeBlocks = [];
-  
-  const md = createMarkdownItRenderer();
-  const html = md.render(content);
-  
-  return { html, codeBlocks: [...codeBlocks] };
+function generateTOC(headings, minLevel = 1) {
+  const filteredHeadings = headings.filter(h => h.level >= minLevel);
+  if (filteredHeadings.length === 0) return '';
+
+  let toc = '<div class="table-of-contents"><h3>Table of Contents</h3>';
+
+  function buildNestedList(headings, startIndex, currentLevel) {
+    let html = '<ol>';
+    let i = startIndex;
+
+    while (i < headings.length) {
+      const heading = headings[i];
+
+      if (heading.level < currentLevel) {
+        break;
+      } else if (heading.level === currentLevel) {
+        html += `<li><a href="#${heading.id}">${heading.text}</a>`;
+
+        if (i + 1 < headings.length && headings[i + 1].level > currentLevel) {
+          const [nestedHtml, newIndex] = buildNestedList(headings, i + 1, currentLevel + 1);
+          html += nestedHtml;
+          i = newIndex;
+        } else {
+          i++;
+        }
+        html += '</li>';
+      } else {
+        i++;
+      }
+    }
+
+    html += '</ol>';
+    return [html, i];
+  }
+
+  const [nestedToc] = buildNestedList(filteredHeadings, 0, minLevel);
+  toc += nestedToc + '</div>';
+
+  return toc;
+}
+
+// Function to preprocess markdown
+function preprocessMarkdown(content) {
+  // Remove comments
+  content = content.replace(/^\[\/\/\]:\s*\(.*\)$/gm, '');
+  content = content.replace(/^\[\/\/\]:\s*#.*$/gm, '');
+
+  // Convert float clear
+  content = content.replace(/^!;\s*$/gm, '<div style="clear: both;"></div>');
+
+  // DON'T convert image size syntax anymore - the plugin handles {width:height} directly
+  // Just handle float syntax if it appears in alt text
+  content = content.replace(
+    /!\[([^\]]*?)#(left|right)\]/g,
+    (match, alt, float) => {
+      return `![${alt}]`;  // The plugin will handle float detection separately
+    }
+  );
+
+  return content;
+}
+
+// Function to postprocess HTML for TOC
+function postprocessHTML(html, env) {
+  if (env.headings && env.headings.length > 0) {
+    html = html.replace(/\[TOC\]/gi, () => generateTOC(env.headings));
+  }
+  return html;
+}
+
+// Main render function
+export function renderMarkdownIt(content) {
+  // Initialize environment
+  const env = {
+    headings: [],
+    codeBlocks: [],
+    citations: new Map()
+  };
+
+  // Preprocess the content
+  const preprocessedContent = preprocessMarkdown(content);
+
+  // Render to HTML
+  let html = md.render(preprocessedContent, env);
+
+  // Postprocess for TOC
+  html = postprocessHTML(html, env);
+
+  return {
+    html: html,
+    codeBlocks: env.codeBlocks
+  };
 }

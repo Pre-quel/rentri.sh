@@ -4,63 +4,64 @@ import type MarkdownIt from 'markdown-it';
 // Polyfill implementation of markdown-it-imsize that handles all its syntax
 // This matches the behavior of the actual plugin
 const imsizePlugin = function(md: MarkdownIt, options?: any) {
-  const defaultOptions = {
-    autofill: false,
-    allowStyle: true
-  };
-  
-  const opts = Object.assign({}, defaultOptions, options);
-  
-  // Process the image size syntax in a preprocessing step
-  md.core.ruler.before('normalize', 'imsize_preprocess', (state: any) => {
-    let src = state.src;
-    
-    // Handle all image size syntax variations:
-    // ![alt](url =WIDTHxHEIGHT)
-    // ![alt](url =WIDTHx)
-    // ![alt](url =xHEIGHT)
-    src = src.replace(/!\[([^\]]*)\]\(([^)]+?)(\s*=\s*(\d+%?)?x(\d+%?)?\s*)\)/g, 
-      (match: string, alt: string, url: string, sizeStr: string, width?: string, height?: string) => {
-        let attrs = '';
-        if (width) {
-          attrs = width.includes('%') ? `{style="width: ${width};"}` : `{width="${width}"}`;
-        }
-        if (height && !height.includes('%')) {
-          attrs = attrs ? attrs.slice(0, -1) + ` height="${height}"}` : `{height="${height}"}`;
-        }
-        return `![${alt}](${url})${attrs}`;
-      });
-    
-    // Handle the other syntax: ![alt](url){width:height}
-    // This is already handled by the attrs plugin if width/height are specified correctly
-    
-    state.src = src;
-  });
-  
-  // Override the image renderer to handle percentage widths properly
-  const defaultImageRenderer = md.renderer.rules.image || function(tokens, idx, options, env, renderer) {
-    return renderer.renderToken(tokens, idx, options);
-  };
-  
+  const defaultImageRenderer = md.renderer.rules.
+
   md.renderer.rules.image = function(tokens, idx, options, env, renderer) {
     const token = tokens[idx];
     const srcIndex = token.attrIndex('src');
-    
-    if (srcIndex < 0) {
-      return defaultImageRenderer(tokens, idx, options, env, renderer);
+    const altIndex = token.attrIndex('alt');
+
+    if (srcIndex < 0) return '';
+
+    let src = token.attrs[srcIndex][1];
+    let alt = altIndex >= 0 ? token.attrs[altIndex][1] : '';
+    let title = token.attrGet('title');
+
+    // Check for size syntax in src: image.jpg =100x200
+    const sizeMatch = src.match(/^(.+?)\s*=\s*(\d*%?|\d*px)?x?(\d*%?|\d*px)?$/);
+    if (sizeMatch) {
+      src = sizeMatch[1].trim();
+      const width = sizeMatch[2] || '';
+      const height = sizeMatch[3] || '';
+
+      // Update src
+      token.attrs[srcIndex][1] = src;
+
+      // Build style
+      let style = 'max-width: 100%; height: auto;';
+      if (width) {
+        style += ` width: ${width.includes('%') || width.includes('px') ? width : width + 'px'};`;
+      }
+      if (height) {
+        style += ` height: ${height.includes('%') || height.includes('px') ? height : height + 'px'};`;
+      }
+
+      // Check for float in alt text
+      const floatMatch = alt.match(/^(.*)#(left|right)$/);
+      if (floatMatch) {
+        alt = floatMatch[1].trim();
+        const float = floatMatch[2];
+        style += ` float: ${float}; margin: 10px;`;
+        if (altIndex >= 0) {
+          token.attrs[altIndex][1] = alt;
+        }
+      }
+
+      token.attrSet('style', style);
+    } else {
+      // Just check for float syntax without size
+      const floatMatch = alt.match(/^(.*)#(left|right)$/);
+      if (floatMatch) {
+        alt = floatMatch[1].trim();
+        const float = floatMatch[2];
+        if (altIndex >= 0) {
+          token.attrs[altIndex][1] = alt;
+        }
+        token.attrSet('style', `max-width: 100%; height: auto; float: ${float}; margin: 10px;`);
+      }
     }
-    
-    // Check for width/height attributes set by attrs plugin
-    const width = token.attrGet('width');
-    const height = token.attrGet('height');
-    const existingStyle = token.attrGet('style') || '';
-    
-    // If width is a percentage, move it to style attribute
-    if (width && width.includes('%')) {
-      token.attrSet('style', existingStyle ? `${existingStyle}; width: ${width}` : `width: ${width}`);
-      token.attrSet('width', ''); // Remove width attribute
-    }
-    
+
+    // Use default renderer
     return defaultImageRenderer(tokens, idx, options, env, renderer);
   };
 };
