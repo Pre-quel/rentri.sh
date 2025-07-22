@@ -13,7 +13,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { AlertCircle, History } from "@/lib/icons";
 import { Card, CardContent } from "@/components/ui/card";
-import { decryptContent, encryptContent, getPasswordFromUrl } from "@/lib/crypto";
+import { decryptContent, reEncryptContent, encryptContent, getPasswordFromUrl } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
 export default function EditPage() {
@@ -53,7 +53,7 @@ export default function EditPage() {
         description: `Your paste has been updated.`,
       });
       queryClient.invalidateQueries({ queryKey: [`/api/pastes/${slug}`] });
-      
+
       // Include password in URL for encrypted pastes
       let redirectUrl = `/${updatedPaste.slug}`;
       if (paste?.isEncrypted && decryptionPassword) {
@@ -90,7 +90,7 @@ export default function EditPage() {
 
   const handleDecryption = (password?: string) => {
     if (!paste || !paste.isEncrypted) return;
-    
+
     const passwordToUse = password || decryptionPassword;
     if (!passwordToUse) {
       toast({
@@ -172,16 +172,26 @@ export default function EditPage() {
     let finalTitle = title.trim() || undefined;
     let finalContent = content.trim();
 
-    // If this is an encrypted paste, re-encrypt the content
-    if (paste?.isEncrypted && decryptionPassword) {
+    // If this is an encrypted paste, re-encrypt the content using EXISTING IV and salt
+    if (paste?.isEncrypted && decryptionPassword && paste.encryptionIv && paste.encryptionSalt) {
       try {
+        // Re-encrypt title using the original encryption parameters
         if (finalTitle) {
-          const encryptedTitle = encryptContent(finalTitle, decryptionPassword);
-          finalTitle = encryptedTitle.encryptedContent;
+          finalTitle = reEncryptContent({
+            content: finalTitle,
+            password: decryptionPassword,
+            iv: paste.encryptionIv,
+            salt: paste.encryptionSalt
+          });
         }
-        
-        const encryptedContent = encryptContent(finalContent, decryptionPassword);
-        finalContent = encryptedContent.encryptedContent;
+
+        // Re-encrypt content using the original encryption parameters
+        finalContent = reEncryptContent({
+          content: finalContent,
+          password: decryptionPassword,
+          iv: paste.encryptionIv,
+          salt: paste.encryptionSalt
+        });
       } catch (error) {
         toast({
           title: "Encryption error",
@@ -317,7 +327,7 @@ export default function EditPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header onCreateNew={() => setLocation("/")} />
-      
+
       <main className="container mx-auto px-4 py-8 max-w-6xl">
 
         {/* Tab Navigation */}
@@ -369,15 +379,24 @@ export default function EditPage() {
           </div>
         )}
 
-        {/* Content Area */}
-        <div className={`${activeTab === "history" ? "bg-transparent" : "bg-card border border-border"} min-h-[500px]`}>
-          {/* Text Tab - Editor */}
+        {/* Content Area - FIXED HEIGHT HERE */}
+        <div 
+          className={`${activeTab === "history" ? "bg-transparent" : "bg-card border border-border"}`}
+          style={{ height: '60vh' }} // Using viewport height for consistent sizing
+        >
+          {/* Text Tab - Editor with full height */}
           {activeTab === "text" && (
-            <Editor content={content} onChange={setContent} />
+            <div className="h-full"> {/* Wrapper to ensure full height */}
+              <Editor content={content} onChange={setContent} />
+            </div>
           )}
 
-          {/* Preview Tab */}
-          {activeTab === "preview" && <MDXPreview content={content} />}
+          {/* Preview Tab with full height */}
+          {activeTab === "preview" && (
+            <div className="h-full overflow-auto"> {/* Allow scrolling for preview */}
+              <MDXPreview content={content} />
+            </div>
+          )}
 
           {/* History Tab */}
           {activeTab === "history" && isAuthorized && (

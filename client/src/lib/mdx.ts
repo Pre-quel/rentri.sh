@@ -74,8 +74,8 @@ export function compileMDX(
     if (shouldUseMarkdownIt()) {
       // New markdown-it implementation
       const { html, codeBlocks } = renderMarkdownIt(content);
-      const sanitizedHtml = sanitizeHTML(html);
-      return { success: true, html: sanitizedHtml, codeBlocks };
+
+      return { success: true, html: html, codeBlocks };
     } else {
       // Legacy implementation
       const result = convertMarkdownToHTML(content);

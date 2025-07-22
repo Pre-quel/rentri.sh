@@ -167,7 +167,10 @@ md.renderer.rules.heading_open = function(tokens, idx, options, env, renderer) {
   const token = tokens[idx];
   const nextToken = tokens[idx + 1];
   const content = nextToken ? nextToken.content : '';
-  const id = content.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+
+  // Create ID from plain text (no formatting)
+  const plainText = content.replace(/~~/g, '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/_/g, '');
+  const id = plainText.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
 
   // Add id attribute
   token.attrSet('id', id);
@@ -177,7 +180,20 @@ md.renderer.rules.heading_open = function(tokens, idx, options, env, renderer) {
     env.headings = [];
   }
   const level = parseInt(token.tag.substr(1));
-  env.headings.push({ level, text: content, id });
+
+  // Process the inline content to get HTML with formatting preserved
+  let formattedText = content;
+  if (nextToken && nextToken.children) {
+    // Render the inline tokens to get formatted HTML
+    formattedText = md.renderer.renderInline(nextToken.children, options, env);
+  }
+
+  env.headings.push({ 
+    level, 
+    text: content,           // Plain text for ID generation
+    formattedText: formattedText,  // HTML with formatting
+    id 
+  });
 
   return renderer.renderToken(tokens, idx, options);
 };
@@ -518,7 +534,9 @@ function generateTOC(headings, minLevel = 1) {
       if (heading.level < currentLevel) {
         break;
       } else if (heading.level === currentLevel) {
-        html += `<li><a href="#${heading.id}">${heading.text}</a>`;
+        // Use formattedText if available (with formatting), otherwise fall back to plain text
+        const displayText = heading.formattedText || heading.text;
+        html += `<li><a href="#${heading.id}">${displayText}</a>`;
 
         if (i + 1 < headings.length && headings[i + 1].level > currentLevel) {
           const [nestedHtml, newIndex] = buildNestedList(headings, i + 1, currentLevel + 1);
