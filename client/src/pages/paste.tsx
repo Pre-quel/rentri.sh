@@ -14,7 +14,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Copy, AlertCircle, Edit, Download, Lock, Unlock } from "@/lib/icons";
 import { exportToPDF } from "@/lib/pdf-export";
 import { detectSingleIframe } from "@/lib/mdx";
-import { decryptContent, getPasswordFromUrl, clearPasswordFromUrl } from "@/lib/crypto";
+import {
+  decryptContent,
+  getPasswordFromUrl,
+  clearPasswordFromUrl,
+} from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
 export default function PastePage() {
@@ -24,16 +28,19 @@ export default function PastePage() {
   const [activeTab, setActiveTab] = useState<"text" | "preview" | "how">(
     "preview",
   );
-  
+
   // Get the current domain name
-  const domainName = typeof window !== 'undefined' ? window.location.hostname : 'rentri.sh';
-  
+  const domainName =
+    typeof window !== "undefined" ? window.location.hostname : "rentri.sh";
+
   // Encryption state
   const [password, setPassword] = useState("");
   const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
   const [decryptedTitle, setDecryptedTitle] = useState<string | null>(null);
   const [showPasswordInput, setShowPasswordInput] = useState(false);
-  const [encryptionPassword, setEncryptionPassword] = useState<string | null>(null);
+  const [encryptionPassword, setEncryptionPassword] = useState<string | null>(
+    null,
+  );
 
   const {
     data: paste,
@@ -65,7 +72,7 @@ export default function PastePage() {
 
           if (decryptedContentResult) {
             setDecryptedContent(decryptedContentResult);
-            
+
             // Decrypt title if it exists
             if (paste.title) {
               const decryptedTitleResult = decryptContent({
@@ -76,7 +83,7 @@ export default function PastePage() {
               });
               setDecryptedTitle(decryptedTitleResult);
             }
-            
+
             setShowPasswordInput(false);
             setEncryptionPassword(urlPassword); // Store the password for sharing
             // Don't clear password from URL - keep it for easy sharing
@@ -98,7 +105,7 @@ export default function PastePage() {
 
   const displayContent = decryptedContent || paste?.content || "";
   const displayTitle = decryptedTitle || paste?.title || "";
-  
+
   const isIframeContent = useMemo(() => {
     return displayContent ? detectSingleIframe(displayContent) !== null : false;
   }, [displayContent]);
@@ -106,17 +113,17 @@ export default function PastePage() {
   const copyToClipboard = async () => {
     try {
       let urlToCopy = window.location.href;
-      
+
       // If this is an encrypted paste and we have the password, ensure it's in the URL
       if (paste?.isEncrypted && encryptionPassword) {
         const baseUrl = `${window.location.protocol}//${window.location.host}${window.location.pathname}`;
         urlToCopy = `${baseUrl}#${encryptionPassword}`;
       }
-      
+
       await navigator.clipboard.writeText(urlToCopy);
       toast({
         title: "URL copied to clipboard!",
-        description: paste?.isEncrypted 
+        description: paste?.isEncrypted
           ? "Share this link to let others view your encrypted paste. The password is included in the URL."
           : "Share this link with others to let them view your paste.",
       });
@@ -132,31 +139,33 @@ export default function PastePage() {
 
   const handleExportPDF = async () => {
     try {
-      const contentElement = document.getElementById("paste-content");
-      if (!contentElement) {
-        throw new Error("Content not found");
+      const previewElement = document.querySelector('.mdx-content') as HTMLElement;
+
+      if (!previewElement) {
+        throw new Error("Preview content not found");
       }
 
-      const filename = paste?.title
-        ? paste.title.replace(/[^a-z0-9]/gi, "-").toLowerCase()
-        : `paste-${slug}`;
+      const filename = (decryptedTitle || paste?.title || `paste-${slug}`)
+        .replace(/[^a-z0-9]/gi, "-")
+        .toLowerCase();
 
-      await exportToPDF(contentElement, filename);
+      await exportToPDF({
+        element: previewElement,
+        filename: filename,
+      });
 
       toast({
         title: "PDF exported successfully!",
-        description: "Your paste has been downloaded as a PDF file.",
+        description: "Your styled paste has been downloaded as a PDF.",
       });
     } catch (error) {
       toast({
         title: "Export failed",
-        description:
-          "There was an error exporting your paste to PDF. Please try again.",
+        description: "There was an error exporting your paste to PDF.",
         variant: "destructive",
       });
     }
   };
-
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -240,14 +249,15 @@ export default function PastePage() {
   return (
     <div className="min-h-screen bg-background">
       <Header onCreateNew={() => setLocation("/")} />
-      
+
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         {/* Encryption Status */}
         {paste.isEncrypted && (
           <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg flex items-center gap-2">
             <Unlock className="h-4 w-4 text-green-600 dark:text-green-400" />
             <p className="text-sm text-green-800 dark:text-green-200">
-              <strong>Encrypted paste:</strong> This content is securely encrypted. The password is included in the URL for easy sharing.
+              <strong>Encrypted paste:</strong> This content is securely
+              encrypted. The password is included in the URL for easy sharing.
             </p>
           </div>
         )}
@@ -294,7 +304,7 @@ export default function PastePage() {
         {/* Content Area */}
         <div
           className={`${isIframeContent ? "w-full" : "bg-card border border-border"}`}
-          style={{ height: '60vh' }}
+          style={{ height: "60vh" }}
           id="paste-content"
         >
           {activeTab === "text" && (
@@ -336,27 +346,16 @@ export default function PastePage() {
 
         {/* Bottom Actions */}
         <div className="mt-6 flex justify-between items-center">
-          <Button
-            onClick={() => setLocation("/")}
-            variant="outline"
-          >
+          <Button onClick={() => setLocation("/")} variant="outline">
             Go
           </Button>
 
           <div className="flex space-x-4 items-center">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={copyToClipboard}
-            >
+            <Button variant="outline" size="sm" onClick={copyToClipboard}>
               <Copy className="h-4 w-4 mr-2" />
               Share
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleExportPDF}
-            >
+            <Button variant="outline" size="sm" onClick={handleExportPDF}>
               <Download className="h-4 w-4 mr-2" />
               Export PDF
             </Button>
@@ -384,10 +383,10 @@ export default function PastePage() {
               how
             </a>
             <span className="text-muted-foreground">•</span>
-            <a 
-              href="https://x.com/gaboxadol" 
-              target="_blank" 
-              rel="noopener noreferrer" 
+            <a
+              href="https://x.com/gaboxadol"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-primary/80"
             >
               contact
