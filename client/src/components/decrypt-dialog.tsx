@@ -14,7 +14,7 @@ interface DecryptDialogProps {
   encryptedTitle?: string | null;
   iv: string;
   salt: string;
-  onSuccess: (decryptedContent: string, decryptedTitle?: string | null) => void;
+  onSuccess: (decryptedContent: string, decryptedTitle?: string | null, password?: string) => void;
   onCancel: () => void;
   initialPassword?: string;
 }
@@ -76,7 +76,7 @@ export function DecryptDialog({
         description: "The content has been decrypted.",
       });
       
-      onSuccess(decryptedContent, decryptedTitle);
+      onSuccess(decryptedContent, decryptedTitle, password.trim());
     } catch (err) {
       setError("Failed to decrypt. The password may be incorrect.");
     } finally {

@@ -302,12 +302,13 @@ export default function EditPage() {
             encryptedTitle={paste.title || null}
             iv={paste.encryptionIv!}
             salt={paste.encryptionSalt!}
-            onSuccess={(decryptedContent, decryptedTitle) => {
+            onSuccess={(decryptedContent, decryptedTitle, password) => {
               setContent(decryptedContent);
               setTitle(decryptedTitle || "");
               setIsDecrypted(true);
               setNeedsDecryption(false);
-              setDecryptionPassword(getPasswordFromUrl() || "");
+              // Store the actual password used for decryption, not just URL password
+              setDecryptionPassword(password || "");
             }}
             onCancel={() => setLocation(`/${slug}`)}
             initialPassword={decryptionPassword}
