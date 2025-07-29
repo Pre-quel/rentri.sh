@@ -1,6 +1,12 @@
 import MarkdownIt from 'markdown-it';
 import markdownItPrism from 'markdown-it-prism';
 import 'prismjs/themes/prism-tomorrow.css';
+// Import core Prism first
+import 'prismjs';
+// Import dependencies first
+import 'prismjs/components/prism-clike';
+import 'prismjs/components/prism-markup';
+import 'prismjs/components/prism-markup-templating';
 // Import common languages
 import 'prismjs/components/prism-javascript';
 import 'prismjs/components/prism-typescript';
@@ -21,7 +27,6 @@ import 'prismjs/components/prism-sql';
 import 'prismjs/components/prism-bash';
 import 'prismjs/components/prism-yaml';
 import 'prismjs/components/prism-markdown';
-import 'prismjs/components/prism-markup'; // For HTML, XML, SVG, etc.
 
 // Initialize markdown-it
 const md = new MarkdownIt({
