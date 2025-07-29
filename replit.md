@@ -1,4 +1,4 @@
-# MDX Text Sharing Platform
+ # MDX Text Sharing Platform
 
 ## Overview
 A web-based text sharing platform that combines advanced MDX formatting, secure collaboration, and intelligent content processing with an emphasis on user experience and creative text interaction.
