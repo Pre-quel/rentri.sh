@@ -239,6 +239,7 @@ export default function EditPage() {
       }
     }
 
+    console.log('Updating paste with editCode:', editCode.trim());
     updatePasteMutation.mutate({
       title: finalTitle,
       content: finalContent,

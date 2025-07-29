@@ -93,6 +93,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Timing-safe edit code verification
+      console.log('Edit code verification:');
+      console.log('  Provided edit code:', editCode);
+      console.log('  Stored edit code:', existingPaste.editCode);
+      console.log('  Lengths match:', editCode.length === existingPaste.editCode?.length);
+      
       if (!existingPaste.editCode || !timingSafeEqual(editCode, existingPaste.editCode)) {
         res.status(403).json({ message: "Invalid edit code" });
         return;
