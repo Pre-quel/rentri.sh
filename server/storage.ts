@@ -95,91 +95,96 @@ export class DatabaseStorage implements IStorage {
     
     let pasteData = { ...insertPaste, slug, versionCount: 1 };
     
-    // Create paste and initial version in a transaction
-    const [paste] = await db
-      .insert(pastes)
-      .values(pasteData)
-      .returning();
+    // Create paste and initial version in a transaction to ensure data consistency
+    return await db.transaction(async (tx) => {
+      const [paste] = await tx
+        .insert(pastes)
+        .values(pasteData)
+        .returning();
 
-    // Create the initial version (version 1)
-    const versionData = {
-      pasteId: paste.id,
-      versionNumber: 1,
-      title: pasteData.title,
-      content: pasteData.content,
-      isEncrypted: pasteData.isEncrypted,
+      // Create the initial version (version 1)
+      const versionData = {
+        pasteId: paste.id,
+        versionNumber: 1,
+        title: pasteData.title,
+        content: pasteData.content,
+        isEncrypted: pasteData.isEncrypted,
 
-      encryptionIv: pasteData.encryptionIv,
-      encryptionSalt: pasteData.encryptionSalt,
-      changeDescription: "Initial version"
-    };
+        encryptionIv: pasteData.encryptionIv,
+        encryptionSalt: pasteData.encryptionSalt,
+        changeDescription: "Initial version"
+      };
 
-    const [version] = await db
-      .insert(pasteVersions)
-      .values(versionData)
-      .returning();
+      const [version] = await tx
+        .insert(pasteVersions)
+        .values(versionData)
+        .returning();
 
-    // Update paste with current version ID
-    await db
-      .update(pastes)
-      .set({ currentVersionId: version.id })
-      .where(eq(pastes.id, paste.id));
+      // Update paste with current version ID
+      await tx
+        .update(pastes)
+        .set({ currentVersionId: version.id })
+        .where(eq(pastes.id, paste.id));
 
-    return { ...paste, currentVersionId: version.id };
+      return { ...paste, currentVersionId: version.id };
+    });
   }
 
   async updatePaste(slug: string, updateData: Partial<Paste>, editCode: string, changeDescription?: string): Promise<Paste | null> {
-    // First verify the edit code
-    const [existingPaste] = await db.select().from(pastes).where(eq(pastes.slug, slug));
-    
-    if (!existingPaste || !existingPaste.editCode || !timingSafeEqual(existingPaste.editCode, editCode)) {
-      return null; // Invalid edit code or paste doesn't exist/isn't editable
-    }
+    // Use transaction to ensure all operations complete atomically
+    return await db.transaction(async (tx) => {
+      // First verify the edit code with lock
+      const [existingPaste] = await tx.select().from(pastes).where(eq(pastes.slug, slug)).for('update');
+      
+      if (!existingPaste || !existingPaste.editCode || !timingSafeEqual(existingPaste.editCode, editCode)) {
+        return null; // Invalid edit code or paste doesn't exist/isn't editable
+      }
 
-    let finalUpdateData = { ...updateData };
+      let finalUpdateData = { ...updateData };
 
-    // Increment version count and update paste
-    const newVersionNumber = existingPaste.versionCount + 1;
-    
-    const [updatedPaste] = await db
-      .update(pastes)
-      .set({
-        ...finalUpdateData,
-        versionCount: newVersionNumber,
-        updatedAt: new Date(),
-      })
-      .where(eq(pastes.slug, slug))
-      .returning();
+      // Increment version count and update paste
+      const newVersionNumber = existingPaste.versionCount + 1;
+      
+      const [updatedPaste] = await tx
+        .update(pastes)
+        .set({
+          ...finalUpdateData,
+          versionCount: newVersionNumber,
+          updatedAt: new Date(),
+        })
+        .where(eq(pastes.slug, slug))
+        .returning();
 
-    if (!updatedPaste) {
-      return null;
-    }
+      if (!updatedPaste) {
+        return null;
+      }
 
-    // Create a new version entry
-    const versionData = {
-      pasteId: updatedPaste.id,
-      versionNumber: newVersionNumber,
-      title: finalUpdateData.title || existingPaste.title,
-      content: finalUpdateData.content || existingPaste.content,
-      isEncrypted: existingPaste.isEncrypted,
+      // Create a new version entry
+      const versionData = {
+        pasteId: updatedPaste.id,
+        versionNumber: newVersionNumber,
+        title: finalUpdateData.title || existingPaste.title,
+        content: finalUpdateData.content || existingPaste.content,
+        isEncrypted: existingPaste.isEncrypted,
 
-      encryptionIv: finalUpdateData.encryptionIv || existingPaste.encryptionIv,
-      encryptionSalt: finalUpdateData.encryptionSalt || existingPaste.encryptionSalt,
-      changeDescription: changeDescription || "Content updated"
-    };
+        encryptionIv: finalUpdateData.encryptionIv || existingPaste.encryptionIv,
+        encryptionSalt: finalUpdateData.encryptionSalt || existingPaste.encryptionSalt,
+        changeDescription: changeDescription || "Content updated"
+      };
 
-    const [newVersion] = await db
-      .insert(pasteVersions)
-      .values(versionData)
-      .returning();
+      const [newVersion] = await tx
+        .insert(pasteVersions)
+        .values(versionData)
+        .returning();
 
-    // Update paste with new current version ID
-    await db
-      .update(pastes)
-      .set({ currentVersionId: newVersion.id })
-      .where(eq(pastes.id, updatedPaste.id));
+      // Update paste with new current version ID
+      await tx
+        .update(pastes)
+        .set({ currentVersionId: newVersion.id })
+        .where(eq(pastes.id, updatedPaste.id));
 
-    return { ...updatedPaste, currentVersionId: newVersion.id };
+      return { ...updatedPaste, currentVersionId: newVersion.id };
+    });
   }
 
   async getAllPastes(): Promise<Paste[]> {

@@ -517,8 +517,18 @@ async function waitForFontsAndImages(container: HTMLElement): Promise<void> {
   await Promise.all(Array.from(images).map(img => {
     if (img.complete) return Promise.resolve();
     return new Promise(resolve => {
-      img.addEventListener('load', resolve);
-      img.addEventListener('error', resolve);
+      const handleLoad = () => {
+        img.removeEventListener('load', handleLoad);
+        img.removeEventListener('error', handleError);
+        resolve(undefined);
+      };
+      const handleError = () => {
+        img.removeEventListener('load', handleLoad);
+        img.removeEventListener('error', handleError);
+        resolve(undefined);
+      };
+      img.addEventListener('load', handleLoad);
+      img.addEventListener('error', handleError);
     });
   }));
 

@@ -1,5 +1,12 @@
 import MarkdownIt from 'markdown-it';
+import type { PluginSimple } from 'markdown-it';
 import markdownItPrism from 'markdown-it-prism';
+
+// Type definitions for markdown-it internal types
+type StateCore = any;
+type StateInline = any;
+type StateBlock = any;
+type Token = any;
 import 'prismjs/themes/prism-tomorrow.css';
 // Import core Prism first
 import 'prismjs';
@@ -37,9 +44,9 @@ const md = new MarkdownIt({
 });
 
 // Custom plugin for image sizing (replacement for markdown-it-imsize)
-function imageSizePlugin(md) {
+const imageSizePlugin: PluginSimple = (md: MarkdownIt) => {
   // Override the image inline rule to handle {width:height} syntax
-  md.inline.ruler.before('image', 'image_with_size', function(state, silent) {
+  md.inline.ruler.before('image', 'image_with_size', function(state: StateInline, silent: boolean) {
     const oldPos = state.pos;
     const max = state.posMax;
 
@@ -230,10 +237,10 @@ md.renderer.rules.heading_open = function(tokens, idx, options, env, renderer) {
 };
 
 // Plugin for admonitions
-function admonitionPlugin(md) {
+const admonitionPlugin: PluginSimple = (md: MarkdownIt) => {
   const admonitionRegex = /^!!!\s*(\w+)(?:\s+"([^"]*)"|\s+(.+?))?$/;
 
-  md.block.ruler.before('paragraph', 'admonition', function(state, startLine, endLine, silent) {
+  md.block.ruler.before('paragraph', 'admonition', function(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
     let pos = state.bMarks[startLine] + state.tShift[startLine];
     let max = state.eMarks[startLine];
 
@@ -279,7 +286,7 @@ function admonitionPlugin(md) {
 
       // Create a temporary state for parsing the content
       const contentMd = contentLines.join('\n');
-      const tempTokens = [];
+      const tempTokens: Token[] = [];
       state.md.block.parse(contentMd, state.md, state.env, tempTokens);
 
       // Add parsed tokens
@@ -299,8 +306,8 @@ function admonitionPlugin(md) {
 md.use(admonitionPlugin);
 
 // Plugin for text alignment
-function alignmentPlugin(md) {
-  md.block.ruler.before('paragraph', 'alignment', function(state, startLine, endLine, silent) {
+const alignmentPlugin: PluginSimple = (md: MarkdownIt) => {
+  md.block.ruler.before('paragraph', 'alignment', function(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
     const pos = state.bMarks[startLine] + state.tShift[startLine];
     const max = state.eMarks[startLine];
     const line = state.src.slice(pos, max);
@@ -330,8 +337,8 @@ function alignmentPlugin(md) {
 md.use(alignmentPlugin);
 
 // Plugin for colored text
-function colorPlugin(md) {
-  md.inline.ruler.before('emphasis', 'color', function(state, silent) {
+const colorPlugin: PluginSimple = (md: MarkdownIt) => {
+  md.inline.ruler.before('emphasis', 'color', function(state: StateInline, silent: boolean) {
     const start = state.pos;
     const marker = state.src.charCodeAt(start);
 
@@ -357,8 +364,8 @@ function colorPlugin(md) {
 md.use(colorPlugin);
 
 // Plugin for spoilers
-function spoilerPlugin(md) {
-  md.inline.ruler.before('emphasis', 'spoiler', function(state, silent) {
+const spoilerPlugin: PluginSimple = (md: MarkdownIt) => {
+  md.inline.ruler.before('emphasis', 'spoiler', function(state: StateInline, silent: boolean) {
     const start = state.pos;
 
     if (state.src.charCodeAt(start) !== 0x21 /* ! */ ||
@@ -384,8 +391,8 @@ function spoilerPlugin(md) {
 md.use(spoilerPlugin);
 
 // Plugin for underlined text
-function underlinePlugin(md) {
-  md.inline.ruler.before('emphasis', 'underline', function(state, silent) {
+const underlinePlugin: PluginSimple = (md: MarkdownIt) => {
+  md.inline.ruler.before('emphasis', 'underline', function(state: StateInline, silent: boolean) {
     const start = state.pos;
 
     if (state.src.slice(start, start + 2) !== '!~') return false;
@@ -408,8 +415,8 @@ function underlinePlugin(md) {
 md.use(underlinePlugin);
 
 // Plugin for citations
-function citationPlugin(md) {
-  md.block.ruler.after('reference', 'citation_def', function(state, startLine, endLine, silent) {
+const citationPlugin: PluginSimple = (md: MarkdownIt) => {
+  md.block.ruler.after('reference', 'citation_def', function(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
     const pos = state.bMarks[startLine] + state.tShift[startLine];
     const max = state.eMarks[startLine];
     const line = state.src.slice(pos, max);
@@ -431,7 +438,7 @@ function citationPlugin(md) {
     return true;
   });
 
-  md.inline.ruler.after('link', 'citation_ref', function(state, silent) {
+  md.inline.ruler.after('link', 'citation_ref', function(state: StateInline, silent: boolean) {
     const start = state.pos;
     const match = state.src.slice(start).match(/^(?:\[[^\]]+\])?\[(\d+)\]/);
 
@@ -452,8 +459,8 @@ function citationPlugin(md) {
 md.use(citationPlugin);
 
 // Plugin for checkboxes
-function checkboxPlugin(md) {
-  md.core.ruler.after('inline', 'checkbox', function(state) {
+const checkboxPlugin: PluginSimple = (md: MarkdownIt) => {
+  md.core.ruler.after('inline', 'checkbox', function(state: StateCore) {
     const tokens = state.tokens;
     for (let i = 0; i < tokens.length; i++) {
       if (tokens[i].type !== 'inline') continue;
@@ -500,7 +507,7 @@ md.renderer.rules.fence = function(tokens, idx, options, env, renderer) {
   const code = token.content;
 
   // Let prism handle the syntax highlighting
-  const prismRendered = originalFenceRenderer(tokens, idx, options, env, renderer);
+  const prismRendered = originalFenceRenderer ? originalFenceRenderer(tokens, idx, options, env, renderer) : '';
 
   // Extract the highlighted code from prism output
   const prismMatch = prismRendered.match(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/);
@@ -526,8 +533,8 @@ md.renderer.rules.fence = function(tokens, idx, options, env, renderer) {
 };
 
 // Helper functions
-function getColorValue(color) {
-  const colors = {
+function getColorValue(color: string): string {
+  const colors: Record<string, string> = {
     red: '#ff0000', green: '#008000', blue: '#0000ff', yellow: '#ffff00',
     orange: '#ffa500', purple: '#800080', pink: '#ffc0cb', brown: '#a52a2a',
     black: '#000000', white: '#ffffff', gray: '#808080', grey: '#808080',
@@ -538,7 +545,7 @@ function getColorValue(color) {
   return colors[color.toLowerCase()] || color;
 }
 
-function escapeHtml(str) {
+function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -548,13 +555,20 @@ function escapeHtml(str) {
     .replace(/\//g, '&#x2F;');
 }
 
-function generateTOC(headings, minLevel = 1) {
-  const filteredHeadings = headings.filter(h => h.level >= minLevel);
+interface Heading {
+  level: number;
+  text: string;
+  formattedText?: string;
+  id: string;
+}
+
+function generateTOC(headings: Heading[], minLevel = 1): string {
+  const filteredHeadings = headings.filter((h: Heading) => h.level >= minLevel);
   if (filteredHeadings.length === 0) return '';
 
   let toc = '<div class="table-of-contents"><h3>Table of Contents</h3>';
 
-  function buildNestedList(headings, startIndex, currentLevel) {
+  function buildNestedList(headings: Heading[], startIndex: number, currentLevel: number): [string, number] {
     let html = '<ol>';
     let i = startIndex;
 
@@ -592,7 +606,7 @@ function generateTOC(headings, minLevel = 1) {
 }
 
 // Function to preprocess markdown
-function preprocessMarkdown(content) {
+function preprocessMarkdown(content: string): string {
   // Remove comments
   content = content.replace(/^\[\/\/\]:\s*\(.*\)$/gm, '');
   content = content.replace(/^\[\/\/\]:\s*#.*$/gm, '');
@@ -613,7 +627,7 @@ function preprocessMarkdown(content) {
 }
 
 // Function to postprocess HTML for TOC
-function postprocessHTML(html, env) {
+function postprocessHTML(html: string, env: any): string {
   if (env.headings && env.headings.length > 0) {
     html = html.replace(/\[TOC\]/gi, () => generateTOC(env.headings));
   }
@@ -621,7 +635,7 @@ function postprocessHTML(html, env) {
 }
 
 // Main render function
-export function renderMarkdownIt(content) {
+export function renderMarkdownIt(content: string) {
   // Initialize environment
   const env = {
     headings: [],

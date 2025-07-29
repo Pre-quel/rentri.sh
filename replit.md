@@ -1,74 +1,74 @@
- # MDX Text Sharing Platform
+# Slug.ss - Secure MDX Pastebin
 
 ## Overview
 A web-based text sharing platform that combines advanced MDX formatting, secure collaboration, and intelligent content processing with an emphasis on user experience and creative text interaction.
 
-### Tech Stack
-- **Frontend**: React + TypeScript with Vite
-- **Backend**: Express.js
-- **Database**: PostgreSQL
-- **Styling**: Tailwind CSS
-- **Markdown**: Currently migrating from custom parser to markdown-it
-- **Security**: DOMPurify for XSS prevention
+### Stack
+- PostgreSQL database
+- MDX parsing and rendering
+- Express.js backend
+- React frontend with TypeScript
+- Tailwind CSS for styling
+- Real-time collaborative editing
+- Advanced markdown processing
+- Enhanced security features
+- Image resizing and emoji rendering support
 
 ## Recent Changes
 
-### January 20, 2025 - Markdown-it Migration (In Progress)
-- Implemented new markdown-it based renderer as replacement for legacy custom parser
-- Created feature flag system for incremental rollout (USE_MARKDOWN_IT)
-- Added test page at `/markdown-test` for side-by-side comparison
-- Fixed critical bundling error by removing problematic markdown-it-imsize dependency
-- Custom features preserved:
-  - Code blocks with syntax highlighting (line numbers pending)
-  - Custom syntax: spoilers (!>text<), underline (!~text~!), colors (%red%text%%)
-  - Citations with popover functionality
-  - Alignment arrows (-> text <-, -> text ->)
-  - Table of Contents generation (fixed placeholder pattern)
-  - Comment stripping ([//]: # comments)
-  - Highlighted text (==text==) support added
-  - Image resizing {width%:height%} syntax implemented
-- Known issues:
-  - Admonitions need proper CSS styling
-  - Some plugins temporarily disabled due to bundling issues
+### January 29, 2025 - Bug Fixes
+Fixed multiple critical bugs in the application:
+
+1. **TypeScript Type Errors** - Fixed 51 type errors in `markdown-it-renderer.ts` by adding proper type annotations for all plugin functions and helper methods.
+
+2. **Memory Leak in PDF Export** - Fixed event listener memory leak in `pdf-export.ts` where load/error event listeners weren't being removed from images.
+
+3. **Stale Closure Bug** - Fixed React useEffect stale closure issue in `edit.tsx` where `handleDecryption` was using stale `decryptionPassword` state.
+
+4. **Security Issue** - Removed console.error logging of sensitive decryption errors in production environment in `crypto.ts`.
+
+5. **Database Transaction Issues** - Added proper database transactions to `createPaste` and `updatePaste` methods in `storage.ts` to ensure data consistency. Now all related database operations (paste creation, version creation, updates) are atomic.
 
 ## Project Architecture
 
-### Markdown Processing
-- **Legacy**: Custom regex-based parser in `convertMarkdownToHTML()` (600+ lines)
-- **New**: markdown-it with custom plugins in `markdown-it-renderer.ts`
-- **Toggle**: Can switch implementations via:
-  - Environment variable: `VITE_USE_MARKDOWN_IT=true`
-  - LocalStorage: `localStorage.setItem('USE_MARKDOWN_IT', 'true')`
+### Frontend (`/client`)
+- React with TypeScript
+- Tailwind CSS for styling
+- Wouter for routing
+- React Query for data fetching
+- MDX compilation and rendering
+- Real-time preview
 
-### Key Files
-- `/client/src/lib/mdx.ts` - Main markdown compilation interface
-- `/client/src/lib/markdown-it-renderer.ts` - New markdown-it implementation
-- `/client/src/pages/markdown-test.tsx` - Test page for comparing implementations
-- `/client/src/lib/sanitizer.ts` - HTML sanitization layer
+### Backend (`/server`)
+- Express.js server
+- PostgreSQL with Drizzle ORM
+- Secure authentication and authorization
+- Rate limiting and security headers
+- Version control system for pastes
 
-### Custom Plugins Created
-1. `arrowAlignPlugin` - Text alignment with arrows
-2. `floatClearPlugin` - Clear floats with !;
-3. `citationPlugin` - Citation references and markers
-4. `percentColorShim` - Legacy color syntax support
-5. `legacySpoilerPlugin` - Legacy spoiler syntax
-6. `legacyUnderlinePlugin` - Legacy underline syntax
-7. `commentRemovalPlugin` - Remove markdown comments
-8. `customBlockquoteClass` - Add custom CSS class to blockquotes
+### Security Features
+- DOMPurify for XSS prevention
+- Helmet.js for security headers
+- Rate limiting and speed limiting
+- Timing-safe string comparison
+- Content encryption support
+- CSRF protection
+- Secure iframe handling (HTTPS-only)
+
+### Database Schema
+- **pastes**: Main paste storage with encryption support
+- **pasteVersions**: Version history for each paste
+- **users**: User accounts (if authentication is enabled)
 
 ## User Preferences
-- Maintain backward compatibility with existing markdown syntax
-- Prioritize performance and security
-- Keep implementation modular for easy maintenance
+- Focus on security and data integrity
+- Comprehensive error handling
+- Atomic database operations
+- Memory-efficient code
 
 ## Development Guidelines
-- Test both markdown implementations before deployment
-- Ensure all custom syntax is properly documented
-- Maintain comprehensive sanitization for security
-- Use feature flags for gradual rollout of new features
-
-## Next Steps
-1. Complete testing of markdown-it implementation
-2. Add performance benchmarks
-3. Implement gradual rollout strategy
-4. Eventually remove legacy parser once stable
+- Always use transactions for multi-step database operations
+- Properly clean up event listeners to prevent memory leaks
+- Avoid console logging sensitive information in production
+- Use proper TypeScript types for all functions
+- Include all dependencies in React hooks to avoid stale closures

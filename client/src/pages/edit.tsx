@@ -78,7 +78,44 @@ export default function EditPage() {
         const urlPassword = getPasswordFromUrl();
         if (urlPassword) {
           setDecryptionPassword(urlPassword);
-          handleDecryption(urlPassword);
+          // Call handleDecryption directly with the password to avoid stale closure
+          if (!paste || !paste.isEncrypted) return;
+          
+          try {
+            const decryptedTitle = paste.title ? decryptContent({
+              encryptedContent: paste.title,
+              iv: paste.encryptionIv!,
+              salt: paste.encryptionSalt!,
+              password: urlPassword,
+            }) : "";
+
+            const decryptedContent = decryptContent({
+              encryptedContent: paste.content,
+              iv: paste.encryptionIv!,
+              salt: paste.encryptionSalt!,
+              password: urlPassword,
+            });
+
+            if (decryptedContent === null) {
+              toast({
+                title: "Decryption failed",
+                description: "Invalid password or corrupted data.",
+                variant: "destructive",
+              });
+              return;
+            }
+
+            setTitle(decryptedTitle || "");
+            setContent(decryptedContent);
+            setIsDecrypted(true);
+            setNeedsDecryption(false);
+          } catch (error) {
+            toast({
+              title: "Decryption error",
+              description: "Failed to decrypt the paste content.",
+              variant: "destructive",
+            });
+          }
         }
       } else {
         setTitle(paste.title || "");
@@ -86,7 +123,7 @@ export default function EditPage() {
         setIsDecrypted(true);
       }
     }
-  }, [paste, isAuthorized]);
+  }, [paste, isAuthorized, toast]);
 
   const handleDecryption = (password?: string) => {
     if (!paste || !paste.isEncrypted) return;

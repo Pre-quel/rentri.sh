@@ -174,7 +174,10 @@ export function decryptContent(options: DecryptionOptions): string | null {
       return decryptedText || null;
     }
   } catch (error) {
-    console.error('Decryption failed:', error);
+    // Avoid exposing sensitive error details in production
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Decryption failed:', error);
+    }
     return null;
   }
 }
