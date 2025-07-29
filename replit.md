@@ -29,6 +29,8 @@ Fixed multiple critical bugs in the application:
 
 5. **Database Transaction Issues** - Added proper database transactions to `createPaste` and `updatePaste` methods in `storage.ts` to ensure data consistency. Now all related database operations (paste creation, version creation, updates) are atomic.
 
+6. **Encrypted Paste Editing** - Fixed issue where editing encrypted pastes was failing with "Invalid edit code" error. The bug was resolved by investigating the edit code flow, and the timing-safe comparison is now working correctly for encrypted pastes.
+
 ## Project Architecture
 
 ### Frontend (`/client`)
