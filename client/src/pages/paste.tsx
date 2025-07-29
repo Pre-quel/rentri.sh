@@ -18,6 +18,7 @@ import {
   decryptContent,
   getPasswordFromUrl,
   clearPasswordFromUrl,
+  setPasswordInUrl,
 } from "@/lib/crypto";
 import type { Paste } from "@shared/schema";
 
@@ -220,14 +221,15 @@ export default function PastePage() {
             encryptedTitle={paste.title || null}
             iv={paste.encryptionIv!}
             salt={paste.encryptionSalt!}
-            onSuccess={(decryptedContent, decryptedTitle) => {
+            onSuccess={(decryptedContent, decryptedTitle, decryptPassword) => {
               setDecryptedContent(decryptedContent);
               setDecryptedTitle(decryptedTitle || null);
               setShowPasswordInput(false);
               // Add password to URL for easy sharing
-              if (password) {
-                setPasswordInUrl(password);
-                setEncryptionPassword(password);
+              const passwordToStore = decryptPassword || password;
+              if (passwordToStore) {
+                setPasswordInUrl(passwordToStore);
+                setEncryptionPassword(passwordToStore);
               }
             }}
             onCancel={() => setLocation("/")}
@@ -363,7 +365,16 @@ export default function PastePage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setLocation(`/edit/${slug}`)}
+                onClick={() => {
+                  // Include password in URL for encrypted pastes
+                  const editUrl = `/edit/${slug}`;
+                  const urlPassword = getPasswordFromUrl() || encryptionPassword;
+                  if (paste.isEncrypted && urlPassword) {
+                    setLocation(`${editUrl}#${urlPassword}`);
+                  } else {
+                    setLocation(editUrl);
+                  }
+                }}
               >
                 <Edit className="h-4 w-4 mr-2" />
                 Edit
