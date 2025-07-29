@@ -22,18 +22,7 @@ export default function MDXPreview({ content }: MDXPreviewProps) {
     return detectSingleIframe(content) !== null;
   }, [content]);
   
-  // Insert code content as text to prevent HTML interpretation
-  useEffect(() => {
-    if (contentRef.current && compiledContent.success && 'codeBlocks' in compiledContent && compiledContent.codeBlocks) {
-      compiledContent.codeBlocks.forEach(block => {
-        const element = contentRef.current?.querySelector(`#${block.id}`);
-        if (element) {
-          // Use textContent to insert as plain text, not HTML
-          element.textContent = block.content;
-        }
-      });
-    }
-  }, [compiledContent]);
+  // Code content is now handled by Prism.js during markdown rendering
 
   // Handle citation popover functionality
   useEffect(() => {

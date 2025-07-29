@@ -1,4 +1,27 @@
 import MarkdownIt from 'markdown-it';
+import markdownItPrism from 'markdown-it-prism';
+import 'prismjs/themes/prism-tomorrow.css';
+// Import common languages
+import 'prismjs/components/prism-javascript';
+import 'prismjs/components/prism-typescript';
+import 'prismjs/components/prism-jsx';
+import 'prismjs/components/prism-tsx';
+import 'prismjs/components/prism-css';
+import 'prismjs/components/prism-json';
+import 'prismjs/components/prism-python';
+import 'prismjs/components/prism-java';
+import 'prismjs/components/prism-c';
+import 'prismjs/components/prism-cpp';
+import 'prismjs/components/prism-csharp';
+import 'prismjs/components/prism-php';
+import 'prismjs/components/prism-ruby';
+import 'prismjs/components/prism-go';
+import 'prismjs/components/prism-rust';
+import 'prismjs/components/prism-sql';
+import 'prismjs/components/prism-bash';
+import 'prismjs/components/prism-yaml';
+import 'prismjs/components/prism-markdown';
+import 'prismjs/components/prism-markup'; // For HTML, XML, SVG, etc.
 
 // Initialize markdown-it
 const md = new MarkdownIt({
@@ -161,6 +184,9 @@ function imageSizePlugin(md) {
 
 // Apply the custom image size plugin
 md.use(imageSizePlugin);
+
+// Apply syntax highlighting plugin
+md.use(markdownItPrism);
 
 // Custom renderer for headings with IDs
 md.renderer.rules.heading_open = function(tokens, idx, options, env, renderer) {
@@ -459,25 +485,24 @@ function checkboxPlugin(md) {
 
 md.use(checkboxPlugin);
 
-// Custom renderer for code blocks
+// Store the original fence renderer after prism processes it
+const originalFenceRenderer = md.renderer.rules.fence;
+
+// Custom renderer for code blocks that wraps prism output
 md.renderer.rules.fence = function(tokens, idx, options, env, renderer) {
   const token = tokens[idx];
   const language = token.info || 'text';
   const code = token.content;
 
+  // Let prism handle the syntax highlighting
+  const prismRendered = originalFenceRenderer(tokens, idx, options, env, renderer);
+
+  // Extract the highlighted code from prism output
+  const prismMatch = prismRendered.match(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/);
+  const highlightedCode = prismMatch ? prismMatch[1] : code;
+
   const lines = code.split('\n').filter(line => line !== '');
   const lineNumbers = lines.map((_, i) => `<span class="line-number">${i + 1}</span>`).join('');
-
-  const codeId = `code-content-${idx}-${Date.now()}`;
-
-  // Store code block data in env
-  if (!env.codeBlocks) {
-    env.codeBlocks = [];
-  }
-  env.codeBlocks.push({
-    id: codeId,
-    content: code.trim()
-  });
 
   return `<div class="code-block-wrapper">
     <div class="code-block-header">
@@ -490,7 +515,7 @@ md.renderer.rules.fence = function(tokens, idx, options, env, renderer) {
     </div>
     <div class="code-block-content">
       <div class="line-numbers">${lineNumbers}</div>
-      <pre><code class="language-${language}" id="${codeId}"></code></pre>
+      <pre><code class="language-${language}">${highlightedCode}</code></pre>
     </div>
   </div>`;
 };
