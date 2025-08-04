@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -250,6 +251,29 @@ export default function PastePage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <Helmet>
+        {/* Prevent search engines from indexing paste content */}
+        <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+        <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+        
+        {/* Prevent caching */}
+        <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate" />
+        <meta http-equiv="pragma" content="no-cache" />
+        <meta http-equiv="expires" content="0" />
+        
+        {/* Prevent translation and snippets */}
+        <meta name="google" content="notranslate" />
+        <meta name="google" content="nopagereadaloud" />
+        
+        {/* Block specific scrapers */}
+        <meta name="jina" content="noindex" />
+        <meta name="AhrefsBot" content="noindex" />
+        
+        {/* Privacy and security headers */}
+        <meta name="referrer" content="no-referrer" />
+        
+        <title>Private Paste - {domainName}</title>
+      </Helmet>
       <Header onCreateNew={() => setLocation("/")} />
 
       <main className="container mx-auto px-4 py-8 max-w-6xl">

@@ -1,0 +1,41 @@
+# Robots.txt for paste sharing platform
+# Prevent crawlers from accessing paste content
+
+User-agent: *
+Disallow: /api/pastes/
+Disallow: /pastes/
+Disallow: /p/
+Disallow: /:slug
+Allow: /$
+Allow: /about
+Allow: /terms
+Allow: /privacy
+
+# Specifically block known web readers/scrapers
+User-agent: Jina
+Disallow: /
+
+User-agent: r.jina.ai
+Disallow: /
+
+User-agent: JinaAI
+Disallow: /
+
+User-agent: Mozilla/5.0 (compatible; JinaReader/*)
+Disallow: /
+
+# Block other common scrapers
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+# Crawl delay for allowed pages
+Crawl-delay: 10

@@ -5,6 +5,7 @@ import slowDown from "express-slow-down";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
+import { blockScrapers, antiScrapingHeaders } from "./middleware/anti-scraping";
 
 const app = express();
 
@@ -65,14 +66,14 @@ app.use(limiter);
 app.use(createLimiter);
 app.use(speedLimiter);
 
-// Anti-crawler measures
+// Anti-scraping middleware
+app.use(antiScrapingHeaders);
+app.use(blockScrapers);
+
+// Anti-crawler measures - use the static robots.txt file
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain');
-  res.send(`User-agent: *
-Disallow: /
-Crawl-delay: 86400
-# This is a private pastebin service
-# Crawling is not permitted`);
+  res.sendFile('robots.txt', { root: 'public' });
 });
 
 app.use(express.json({ limit: '10mb' })); // Limit payload size
