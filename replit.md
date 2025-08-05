@@ -16,6 +16,18 @@ A web-based text sharing platform that combines advanced MDX formatting, secure 
 
 ## Recent Changes
 
+### August 5, 2025 - Enhanced Anti-Scraping Protection
+Implemented comprehensive multi-layered protection against web scrapers like Jina Reader:
+
+1. **Robots.txt** - Created comprehensive robots.txt blocking all crawlers from paste pages
+2. **Meta Tags** - Added security meta tags preventing indexing, caching, and snippets
+3. **User Agent Blocking** - Server-side blocking of known scrapers and bots
+4. **Proxy Detection** - Blocks access from known proxy services (r.jina.ai, etc.)
+5. **Browser Verification** - JavaScript-based challenge system requiring proof-of-work
+6. **Anti-Scraping Headers** - Security headers preventing automated access
+
+The protection successfully blocks Jina Reader and similar services from accessing paste content while allowing normal browser access.
+
 ### January 29, 2025 - Bug Fixes
 Fixed multiple critical bugs in the application:
 

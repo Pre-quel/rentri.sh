@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertPasteSchema, updatePasteSchema, rollbackVersionSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto from "crypto";
+import { handleBrowserChallenge, requireBrowserVerification } from "./middleware/browser-verification";
 
 // Timing-safe string comparison to prevent timing attacks
 function timingSafeEqual(a: string, b: string): boolean {
@@ -121,8 +122,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get a paste by slug
-  app.get("/api/pastes/:slug", async (req, res) => {
+  // Get a paste by slug - protected by browser verification
+  app.get("/api/pastes/:slug", requireBrowserVerification, async (req, res) => {
     try {
       const { slug } = req.params;
       const paste = await storage.getPaste(slug);
@@ -145,6 +146,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // SECURITY: Removed the GET /api/pastes endpoint to prevent information disclosure
   // This endpoint was exposing all pastes which violates privacy and security principles
+  
+  // Browser verification endpoint
+  app.post("/api/verify-browser", handleBrowserChallenge);
   
   // Health check endpoint (no sensitive information)
   app.get("/api/health", (req, res) => {

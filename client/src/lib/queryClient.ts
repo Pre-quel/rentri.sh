@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { verifyBrowser, getBrowserToken } from "./browser-verify";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -12,12 +13,41 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
+  // Add browser token if available
+  const headers: HeadersInit = data ? { "Content-Type": "application/json" } : {};
+  const browserToken = getBrowserToken();
+  if (browserToken) {
+    headers['X-Browser-Token'] = browserToken;
+  }
+
+  let res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
+
+  // Handle browser verification challenge
+  if (res.status === 403) {
+    const responseData = await res.json();
+    if (responseData.challenge) {
+      // Complete browser verification
+      const verified = await verifyBrowser(responseData.challenge);
+      if (verified) {
+        // Retry with the verified token
+        const newBrowserToken = getBrowserToken();
+        if (newBrowserToken) {
+          headers['X-Browser-Token'] = newBrowserToken;
+        }
+        res = await fetch(url, {
+          method,
+          headers,
+          body: data ? JSON.stringify(data) : undefined,
+          credentials: "include",
+        });
+      }
+    }
+  }
 
   await throwIfResNotOk(res);
   return res;
@@ -29,9 +59,39 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey[0] as string, {
+    // Add browser token if available
+    const headers: HeadersInit = {};
+    const browserToken = getBrowserToken();
+    if (browserToken) {
+      headers['X-Browser-Token'] = browserToken;
+    }
+
+    let res = await fetch(queryKey[0] as string, {
       credentials: "include",
+      headers,
     });
+
+    // Handle browser verification challenge
+    if (res.status === 403) {
+      const responseData = await res.json();
+      if (responseData.challenge) {
+        // Complete browser verification
+        const verified = await verifyBrowser(responseData.challenge);
+        if (verified) {
+          // Retry with the verified token
+          const newBrowserToken = getBrowserToken();
+          if (newBrowserToken) {
+            headers['X-Browser-Token'] = newBrowserToken;
+          }
+          res = await fetch(queryKey[0] as string, {
+            credentials: "include",
+            headers,
+          });
+        } else {
+          throw new Error('Browser verification failed');
+        }
+      }
+    }
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
       return null;
